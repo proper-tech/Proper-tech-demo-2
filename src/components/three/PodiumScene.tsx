@@ -440,10 +440,12 @@ function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; c
 }
 
 /** At eye level the court is seen against the real city: the drone's 360° photograph taken beside block B at
- *  about this height (public/views/4k/B-04.jpg, floor 4), as the sky and skyline round it. Its middle is true
- *  north, turned onto the plan as the building view's reflections are (site.rotation). Only while walking:
- *  the overview keeps the page's plain background. */
-const SKYLINE_URL = '/views/4k/B-04.jpg';
+ *  about this height (floor 5), as the sky and skyline round it. The stitch stops 14-16 degrees above the
+ *  horizon, which cut tall buildings near by off in a hard line; public/views/court-skyline.jpg is that photo
+ *  with its top eased into the sky from 7 degrees up, as the winter haze does. Its middle is true north,
+ *  turned onto the plan as the building view's reflections are (site.rotation). Only while walking: the
+ *  overview keeps the page's plain background. */
+const SKYLINE_URL = '/views/court-skyline.jpg';
 
 function Skyline() {
   const map = useLoader(TextureLoader, SKYLINE_URL);
@@ -567,6 +569,8 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           frame={frame}
           home={home}
           overview={{ enableZoom: true, minDistance: 12, maxDistance: 170, minPolarAngle: 0.1, maxPolarAngle: Math.PI / 2.3 }}
+          // the skyline is the drone's photograph, which ends 14 degrees above the horizon: no looking past it
+          maxLookUp={0.14}
         />
       ) : (
         <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={170} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />

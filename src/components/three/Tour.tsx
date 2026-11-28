@@ -80,6 +80,8 @@ interface Props {
   home?: { position: Vector3; target: Vector3; fov: number; near?: number };
   /** Orbit limits in the overview (default: fixed distance, as on the home page). */
   overview?: { enableZoom?: boolean; minDistance?: number; maxDistance?: number; minPolarAngle?: number; maxPolarAngle?: number };
+  /** How far above the horizon one may look while walking (radians; default about 70 degrees). */
+  maxLookUp?: number;
 }
 
 type Flight = {
@@ -95,7 +97,7 @@ type Flight = {
 
 /** Owns the camera: the usual orbit view and the walkable look-around
  *  viewpoints, with a smooth flight between them. */
-export function CameraRig({ tour, autoRotate, targetY, spots = SPOTS, frame = toScene, home: homeView, overview = {} }: Props) {
+export function CameraRig({ tour, autoRotate, targetY, spots = SPOTS, frame = toScene, home: homeView, overview = {}, maxLookUp = Math.PI / 2 - 0.35 }: Props) {
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const scene = useThree((s) => s.scene);
@@ -369,7 +371,8 @@ export function CameraRig({ tour, autoRotate, targetY, spots = SPOTS, frame = to
         autoRotate={autoRotate && tour.kind === "overview"}
         autoRotateSpeed={0.5}
         minPolarAngle={walking ? 0.2 : overview.minPolarAngle ?? 0.7}
-        maxPolarAngle={walking ? Math.PI - 0.35 : overview.maxPolarAngle ?? 1.5}
+        // walking, the camera sits just behind its target, so looking up by a turns the camera to 90 + a degrees
+        maxPolarAngle={walking ? Math.PI / 2 + maxLookUp : overview.maxPolarAngle ?? 1.5}
       />
       {/* walk controls, Street View style: four arrows on the floor and a ring under the pointer */}
       <group ref={arrows} name="WalkUi" visible={false}>
