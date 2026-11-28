@@ -15,7 +15,6 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { FloorKey } from './three/BuildingScene';
 import type { Tour } from './three/spots';
 import { TourBar } from './TourBar';
-import { PhotoFloors } from './PhotoFloors';
 import { SunPanel } from './SunPanel';
 import { DEFAULT_SUN, type SunSettings } from './three/sunSettings';
 import { preloadFloor3D } from './three/preload';
@@ -44,10 +43,6 @@ export function FloorPicker({ children }: { children: ReactNode }) {
   const [touched, setTouched] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });
-  // the stage opens on the photograph of the complex (PhotoFloors); the 3D model, with the sun study and the
-  // street-level tour, is a click away and only then downloads
-  const [view, setView] = useState<'photo' | '3d'>('photo');
-  const photo = view === 'photo';
   // a picked floor: the 3D view zooms in to it, then the floor page opens
   const [zoom, setZoom] = useState<{ key: FloorKey; href: string } | null>(null);
   // a tower floor lifts out of its tower (BuildingScene's LiftOut): meanwhile the 3D view slides from
@@ -59,7 +54,7 @@ export function FloorPicker({ children }: { children: ReactNode }) {
     // the floor's 3D view downloads during the zoom animation
     preloadFloor3D(key.tower);
     if (zoom) return;
-    if (photo || reducedMotion || !ready || tour.kind !== 'overview') {
+    if (reducedMotion || !ready || tour.kind !== 'overview') {
       router.push(href);
       return;
     }
@@ -143,9 +138,6 @@ export function FloorPicker({ children }: { children: ReactNode }) {
     else setFull(!full);
   };
   const onReady = useCallback(() => setReady(true), []);
-  /** The floor page a picked floor opens, with the finder's choice along. */
-  const floorHref = (key: FloorKey) =>
-    `/${locale}/floors/${key.tower}/${key.tower === 'A' || key.tower === 'D' ? (key.floor === 0 ? 'B1' : key.floor) : `${key.floor}${key.floor === ROOF_FLOOR ? '' : q}`}`;
 
   useEffect(() => {
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -374,19 +366,7 @@ export function FloorPicker({ children }: { children: ReactNode }) {
         style={slide ?? undefined}
         onPointerDown={() => setTouched(true)}
       >
-        {photo && (
-          <PhotoFloors
-            hovered={hovered}
-            onHover={(key) => {
-              if (key && (key.tower === 'B' || key.tower === 'C')) preloadFloor3D(key.tower);
-              setHovered(key);
-              if (key) setTower(key.tower);
-            }}
-            onOpen={(key) => open(key, floorHref(key))}
-            onPick={setTower}
-          />
-        )}
-        {near && !photo && (
+        {near && (
           <BuildingScene
             floors={floors}
             hovered={hovered}
@@ -396,7 +376,9 @@ export function FloorPicker({ children }: { children: ReactNode }) {
               setHovered(key);
               if (key) setTower(key.tower);
             }}
-            onOpen={(key) => open(key, floorHref(key))}
+            onOpen={(key) =>
+              open(key, `/${locale}/floors/${key.tower}/${key.tower === 'A' || key.tower === 'D' ? (key.floor === 0 ? 'B1' : key.floor) : `${key.floor}${key.floor === ROOF_FLOOR ? '' : q}`}`)
+            }
             autoRotate={ready && !touched && !reducedMotion && hovered === null && !zoom}
             zoomTo={zoom?.key ?? null}
             onZoomed={() => zoom && router.push(zoom.href)}
@@ -408,7 +390,7 @@ export function FloorPicker({ children }: { children: ReactNode }) {
             active={onScreen}
           />
         )}
-        <div className={`label-layer${tour.kind === 'spot' || photo ? ' is-hidden' : ''}`} ref={layer}>
+        <div className={`label-layer${tour.kind === 'spot' ? ' is-hidden' : ''}`} ref={layer}>
           {(['A', ...towers, 'D'] as BlockId[]).map((id) => (
             <div key={id} className={`tower-tag${tower === id ? ' is-selected' : ''}`} data-anchor={`tower:${id}`}>
               {fmt(t.home.towerN, { t: id })}
@@ -428,21 +410,14 @@ export function FloorPicker({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-        {!photo && <TourBar tour={tour} setTour={setTour} />}
-        {!photo && <SunPanel setSun={setSun} side={filter.sun} />}
-        <div className="segmented stage-view" role="group" aria-label={t.home.viewLabel}>
-          {(['photo', '3d'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
-              {v === 'photo' ? t.home.viewPhoto : t.home.view3d}
-            </button>
-          ))}
-        </div>
+        <TourBar tour={tour} setTour={setTour} />
+        <SunPanel setSun={setSun} side={filter.sun} />
         <button type="button" className="stage-full" onClick={toggleFull} aria-pressed={full} aria-label={full ? t.home.exitFullscreen : t.home.fullscreen} title={full ? t.home.exitFullscreen : t.home.fullscreen}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
           </svg>
         </button>
-        <div className={`stage-loader${ready || photo ? ' is-done' : ''}`} role="status" aria-live="polite" aria-hidden={ready || photo}>
+        <div className={`stage-loader${ready ? ' is-done' : ''}`} role="status" aria-live="polite" aria-hidden={ready}>
           <div className="stage-loader-box">
             <span className="stage-loader-spinner" aria-hidden="true" />
             <p>{t.home.loading3d}</p>
@@ -452,14 +427,10 @@ export function FloorPicker({ children }: { children: ReactNode }) {
           </div>
         </div>
         {/* the city round the complex is OpenStreetMap data (city.glb): the ODbL licence needs this credit */}
-        {photo ? (
-          <p className="stage-hint">{t.home.photoHint}</p>
-        ) : (
-          <p className="stage-hint">
-            {tour.kind === 'spot' ? t.tour.lookHint : t.home.towerHint}
-            <br />© OpenStreetMap contributors
-          </p>
-        )}
+        <p className="stage-hint">
+          {tour.kind === 'spot' ? t.tour.lookHint : t.home.towerHint}
+          <br />© OpenStreetMap contributors
+        </p>
       </div>
     </div>
   );
