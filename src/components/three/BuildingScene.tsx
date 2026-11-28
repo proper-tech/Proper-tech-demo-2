@@ -309,7 +309,7 @@ function Environment() {
  *  too rough for the sun study. */
 // ?v= changes with every rebuild of the file: browsers keep /models for up to 8 days (next.config.ts), so the
 // same address would show visitors the old city for that long
-const CITY_URL = '/models/blocks/city.glb?v=2026-11-28-roads';
+const CITY_URL = '/models/blocks/city.glb?v=2026-11-28-roads2';
 const noRaycast = () => {};
 
 function City() {
