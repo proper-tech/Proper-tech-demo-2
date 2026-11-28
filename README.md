@@ -43,7 +43,7 @@ npm run build && npm start
 | Photographic 360° tours (every apartment, floors 4-16) | `public/tour-hd/<plan>`: the rooms repainted as photographs, a photo per colour scheme, the real view sharp in the windows; built by `interior/tools/hd_tours.mjs` (how: `interior/README.md`, last section) |
 | Floor, wall, furniture colours of the 3D models | Fixed in `data/finishes.ts` (no picker on the page) |
 | Room sizes and ceiling heights | "Rooms and sizes" table and the 2D plan |
-| Road and car-park surface in the 3D view | `public/textures/asphalt/`: Poly Haven's "Aerial Asphalt 01" (CC0, 30 m square), colour 2048 px, relief and roughness smaller; put on the street models' asphalt by `three/asphalt.ts` |
+| Road, pavement and kerb surfaces in the 3D view | `public/textures/asphalt/`, `public/textures/pavement/`: Poly Haven's "Aerial Asphalt 01" (30 m tile), "Floor Tiles 09" (Ulaanbaatar's ribbed concrete slabs) and "Gravel Concrete 03", all CC0; put on the street models' materials by `three/streetPhotos.ts` |
 | Home page videos | The sunset loop behind the intro and the scroll-driven flight behind the chapters (`public/media/hero-loop.mp4`, `flight-sunset-6.mp4`, `Motion.tsx`) |
 | Chinese, English, Mongolian | `src/i18n/{zh,en,mn}.ts`, URL prefix `/zh`, `/en`, `/mn`; the 360° tours' own text in `interior/tools/tour_languages.json` (`interior/README.md`, "Languages") |
 
