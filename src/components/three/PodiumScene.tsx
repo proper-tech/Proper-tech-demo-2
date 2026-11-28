@@ -1,11 +1,12 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useLoader, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { ExtrudeGeometry, Group, Path, SRGBColorSpace, Shape, TextureLoader, Vector3, type Mesh } from 'three';
+import { EquirectangularReflectionMapping, ExtrudeGeometry, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import type { Rect } from '@/data/building';
+import site from '@/data/site.json';
 import { defaultFinish } from '@/data/finishes';
 import { getPodiumFloor, listedSpaces, type Decor, type PodiumFloor, type PodiumSpace, type PodiumSpaceType } from '@/data/podium';
 import { bounds, inPolygon, offsetPolygon, polygonCentre, type Pt } from '@/lib/geometry';
@@ -17,6 +18,7 @@ import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
 import { dressRoofCourt } from './podiumDressing';
+import { interiorGlass } from './interiorGlass';
 
 // One podium floor (block A) in 3D: every space is a coloured floor tile, small rooms get
 // cut-away walls, stairs, lifts and escalators are modelled (three/Cores.tsx), the towers on the
@@ -35,6 +37,8 @@ interface Props {
   /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
    *  instead of the floor tiles, cores and furniture. */
   photo?: { src: string; rect: [number, number, number, number] };
+  /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
+  onReady?: () => void;
 }
 
 const COLOR: Record<PodiumSpaceType, string> = {
@@ -378,6 +382,98 @@ function PhotoFloor({ src, rect, cu, cv }: { src: string; rect: [number, number,
   );
 }
 
+/** The two towers as built (from the complex model, the same as the home page's 3D building), standing
+ *  round the roof court instead of plain blocks, so the court is seen at eye level among real facades;
+ *  their glass shows the homes behind it (interiorGlass). The model is the home page's, so usually cached. */
+const COMPLEX_URL = '/models/complex.glb';
+
+/** How high above the court the towers are cut in the overview (m), so the court stays in sight; at eye
+ *  level they stand to their full height. */
+const TOWER_CUT = 7;
+
+function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; cut: boolean }) {
+  const { scene } = useGLTF(COMPLEX_URL, DRACO_URL);
+  const gl = useThree((st) => st.gl);
+  const plane = useMemo(() => new Plane(new Vector3(0, -1, 0), TOWER_CUT), []);
+  useEffect(() => {
+    gl.localClippingEnabled = true;
+  }, [gl]);
+  useEffect(() => {
+    plane.constant = cut ? TOWER_CUT : 1e4;
+  }, [cut, plane]);
+  const towers = useMemo(() => {
+    const g = new Group();
+    const homes = interiorGlass('home');
+    homes.clippingPlanes = [plane];
+    // the model is shared with the home page's view: the cut goes on copies of its materials
+    const copies = new Map<Material, Material>();
+    const own = (m: Material) => {
+      let c = copies.get(m);
+      if (!c) {
+        c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile;
+        c.customProgramCacheKey = m.customProgramCacheKey;
+        c.clippingPlanes = [plane];
+        copies.set(m, c);
+      }
+      return c;
+    };
+    for (const name of ['Tower_B', 'Tower_C']) {
+      const t = scene.getObjectByName(name);
+      if (!t) continue;
+      const copy = t.clone(true);
+      t.updateWorldMatrix(true, false);
+      copy.matrixAutoUpdate = false;
+      copy.matrix.copy(t.matrixWorld);
+      copy.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh || Array.isArray(m.material)) return;
+        m.raycast = noRay; // the floor's own tiles keep the hover and the click
+        m.castShadow = m.receiveShadow = true;
+        m.material = m.material.name.startsWith('TB Glass') ? homes : own(m.material);
+      });
+      g.add(copy);
+    }
+    return g;
+  }, [scene, plane]);
+  return <primitive object={towers} position={[-cu, -z0, cv]} />;
+}
+
+/** At eye level the court is seen against the real city: the drone's 360° photograph taken beside block B at
+ *  about this height (public/views/4k/B-04.jpg, floor 4), as the sky and skyline round it. Its middle is true
+ *  north, turned onto the plan as the building view's reflections are (site.rotation). Only while walking:
+ *  the overview keeps the page's plain background. */
+const SKYLINE_URL = '/views/4k/B-04.jpg';
+
+function Skyline() {
+  const map = useLoader(TextureLoader, SKYLINE_URL);
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    map.mapping = EquirectangularReflectionMapping;
+    map.colorSpace = SRGBColorSpace;
+    const before = scene.background;
+    scene.background = map;
+    scene.backgroundRotation.set(0, (site.rotation * Math.PI) / 180, 0);
+    return () => {
+      scene.background = before;
+    };
+  }, [map, scene]);
+  return null;
+}
+
+/** Tells the page, a few frames after it mounts (inside the models' Suspense), that the view is on screen. */
+function Drawn({ onReady }: { onReady?: () => void }) {
+  const [n, setN] = useState(0);
+  useFrame(() => {
+    if (n < 6) setN(n + 1);
+    else if (n === 6) {
+      setN(7);
+      onReady?.();
+    }
+  });
+  return null;
+}
+
 /** An invisible box that keeps the pointer for a core drawn by the top view or the interior model. */
 function PointerBox({ r }: { r: Rect }) {
   return (
@@ -388,7 +484,7 @@ function PointerBox({ r }: { r: Rect }) {
   );
 }
 
-export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo }: Props) {
+export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo, onReady }: Props) {
   const b = bounds(floor.outline);
   const cu = (b.u0 + b.u1) / 2;
   const cv = (b.v0 + b.v1) / 2;
@@ -482,7 +578,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           // up to ground level: the top of this storey
           <RampMesh key={s.id} space={s} r={rectOf(s.outline)} rise={floor.z1 - floor.z0} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} />
         ) : (
-          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={usePhoto || modelled.has(s.id)} />
+          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={usePhoto || modelled.has(s.id) || (!!terrace && s.type === 'tower')} />
         ),
       )}
       {/* parking spaces: white lines painted on the car park floor */}
@@ -541,20 +637,44 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
         // the facade, cut away low so the rooms stay visible (the interior model has its own glazing)
         <Walls pts={floor.outline} at={at} h={1.2} color="#8FB0C8" opacity={0.45} />
       )}
-      {/* the towers standing on the roof: white tops, blue glazing on their sides as in the renders */}
-      {floor.spaces
-        .filter((s) => s.type === 'tower')
-        .map((s) => (
-          <Walls key={`glass-${s.id}`} pts={offsetPolygon(s.outline, 0.04)} at={at} h={(SOLID.tower ?? 4.5) - 0.25} color="#4A78B0" opacity={0.92} />
-        ))}
+      {/* the towers standing on the roof: on the roof court the real ones, elsewhere (and while they load)
+          white tops with blue glazing on their sides as in the renders */}
+      {(() => {
+        const blocks = floor.spaces
+          .filter((s) => s.type === 'tower')
+          .map((s) => (
+            <Walls key={`glass-${s.id}`} pts={offsetPolygon(s.outline, 0.04)} at={at} h={(SOLID.tower ?? 4.5) - 0.25} color="#4A78B0" opacity={0.92} />
+          ));
+        return terrace ? (
+          <Suspense fallback={blocks}>
+            <RealTowers cu={cu} cv={cv} z0={floor.z0} cut={tour.kind === 'overview'} />
+            {/* the cut, capped white like a section model */}
+            {tour.kind === 'overview' &&
+              floor.spaces
+                .filter((s) => s.type === 'tower')
+                .map((s) => <Prism key={`cap-${s.id}`} pts={offsetPolygon(s.outline, 0.3)} at={at} y={TOWER_CUT - 0.05} h={0.1} color="#EEF0F2" />)}
+          </Suspense>
+        ) : (
+          blocks
+        );
+      })()}
       {terrace ? (
         <Suspense fallback={floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)}>
           <RoofGarden cu={cu} cv={cv} z0={floor.z0} />
+          <Drawn onReady={onReady} />
         </Suspense>
       ) : (
-        floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)
+        <>
+          {floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)}
+          <Drawn onReady={onReady} />
+        </>
       )}
 
+      {terrace && tour.kind !== 'overview' && (
+        <Suspense fallback={null}>
+          <Skyline />
+        </Suspense>
+      )}
       <Projector anchors={anchors} layer={layer} />
     </SafeCanvas>
   );

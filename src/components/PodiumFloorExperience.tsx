@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FLOOR_MAX, FLOOR_MIN } from '@/data/building';
+import { ARRIVE_KEY } from '@/lib/arrive';
 import { blockDFloors, blockDLabel, blockDOutline, blockDWalk, getBlockDFloor } from '@/data/blockD';
 import { blockDTours } from '@/data/blockDTour';
 import { podiumTours } from '@/data/podiumTour';
@@ -205,6 +206,28 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
         ? t.basement.lead
         : t.podium.lead[pf.floor as 1 | 2 | 3 | 4];
 
+  // Just arrived from the floor picker's flight (it ends with the window faded to the board colour): the
+  // page opens under the same colour and lifts it once the 3D view has drawn, so the flight runs on into
+  // this floor without a cut. For the roof court the flight ends on this page's own opening view.
+  const [cover, setCover] = useState<'on' | 'off' | null>(null);
+  const [drawn, setDrawn] = useState(false);
+  useLayoutEffect(() => {
+    try {
+      const a = JSON.parse(sessionStorage.getItem(ARRIVE_KEY) ?? 'null') as { at: number } | null;
+      if (a && Date.now() - a.at < 8000) setCover('on');
+      sessionStorage.removeItem(ARRIVE_KEY); // once: a later visit opens without the cover
+    } catch {
+      // no storage: no cover
+    }
+  }, []);
+  useEffect(() => {
+    if (cover !== 'on') return;
+    if (drawn) return setCover('off');
+    // a slow 3D view: don't keep a blank screen
+    const id = window.setTimeout(() => setCover('off'), 3000);
+    return () => clearTimeout(id);
+  }, [cover, drawn]);
+
   return (
     <div className="floor">
       <section className={dTour ? 'floor-stage is-tour' : isD && view === 'walk' ? 'floor-stage is-walk' : 'floor-stage'}>
@@ -237,6 +260,7 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
               onOpen={(s) => !walking && open(s)}
               tour={walkable ? tour : undefined}
               photo={pano?.top}
+              onReady={() => setDrawn(true)}
             />
           )}
           <div className={`label-layer${walking || view === 'walk' ? ' is-hidden' : ''}`} ref={layer}>
@@ -359,6 +383,7 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
             <p className="stage-hint">{t.blockD.walkHint}</p>
           </>
         )}
+        {cover && <div className={`arrive-cover${cover === 'off' ? ' is-off' : ''}`} onTransitionEnd={() => setCover(null)} />}
       </section>
 
       <aside className="apt-panel">
