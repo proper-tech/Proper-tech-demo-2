@@ -4,11 +4,11 @@
 // - The triangle cladding on the podium's front was flat colour on a flat wall. Each triangle now rises
 //   to a low point in its middle, as folded metal panels do, so the sun and the sky's reflection pick out
 //   every facet.
-// - The roof court's surfaces were plain colours. The rubber play surfaces get their granules, the planting
-//   beds grass and soil, the deck its concrete slabs' grain (the site's own pavement photograph, over the
-//   deck's pattern), the wood its grain and the planter kerbs their concrete. All of it is drawn in world
-//   metres in the shaders, so no texture coordinates are needed, and the fine grain fades out where it
-//   would be smaller than a pixel, so it never shimmers.
+// - The roof court's surfaces were plain colours. The paving becomes the photographed concrete slabs of the
+//   pavements round the site; the rubber play surfaces get their granules, the planting beds grass and soil,
+//   the wood its grain, the pavilion's weathering steel its rust and the planter kerbs their concrete. Those
+//   are drawn in world metres in the shaders, so no texture coordinates are needed, and the fine grain fades
+//   out where it would be smaller than a pixel, so it never shimmers.
 
 import {
   BufferAttribute,
@@ -76,14 +76,45 @@ function foldTriangles(mesh: Mesh) {
   mesh.geometry = g;
 }
 
-let paveDetail: Texture | null = null;
+let paveMaps: { color: Texture; normal: Texture } | null = null;
 function pave() {
-  if (!paveDetail) {
-    paveDetail = new TextureLoader().load('/textures/pavement/floor-tiles-09-color.webp');
-    paveDetail.wrapS = paveDetail.wrapT = RepeatWrapping;
-    paveDetail.colorSpace = SRGBColorSpace;
+  if (!paveMaps) {
+    const load = (name: string) => {
+      const t = new TextureLoader().load(`/textures/pavement/floor-tiles-09-${name}.webp`);
+      t.wrapS = t.wrapT = RepeatWrapping;
+      t.anisotropy = 8;
+      return t;
+    };
+    paveMaps = { color: load('color'), normal: load('normal') };
+    paveMaps.color.colorSpace = SRGBColorSpace;
   }
-  return paveDetail;
+  return paveMaps;
+}
+
+/** The paving: the site's own photographed concrete slabs (as on the pavements round it), laid square to
+ *  the plan at 2 m to a tile of the photograph, in place of the deck's drawn grid of small tiles. */
+function layPaving(mesh: Mesh, m: MeshStandardMaterial) {
+  const g = mesh.geometry;
+  if (!g.userData.paved) {
+    g.userData.paved = true;
+    const p = g.getAttribute('position');
+    const uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      uv[2 * i] = p.getX(i) / 2;
+      uv[2 * i + 1] = p.getZ(i) / 2;
+    }
+    g.setAttribute('uv', new BufferAttribute(uv, 2));
+  }
+  if (m.userData.paved) return;
+  m.userData.paved = true;
+  const maps = pave();
+  m.map = maps.color;
+  m.normalMap = maps.normal;
+  m.normalScale.set(0.8, 0.8);
+  m.color.set('#ffffff').multiplyScalar(1.35); // the photograph is a little dark for a sunlit roof
+  m.roughness = 0.92;
+  m.metalness = 0;
+  m.needsUpdate = true;
 }
 
 /** GLSL per roof-court material. */
@@ -114,12 +145,12 @@ const COURT: Record<string, string> = {
     diffuseColor.rgb = mix(green * (0.85 + 0.3 * blade), soil, smoothstep(0.62, 0.8, podNoise(vPodPos.xz * 0.9 + 4.0)) * 0.7);
     podRough = 1.0;
   `,
-  // the deck keeps its pattern; the slabs' photograph (2 m to a tile) adds the concrete's grain and joints
-  deck: /* glsl */ `
-    vec3 slab = texture2D(uPave, vPodPos.xz / 2.0).rgb / vec3(0.215, 0.198, 0.176);
-    diffuseColor.rgb *= mix(vec3(1.0), clamp(slab, 0.4, 1.6), 0.75);
-    diffuseColor.rgb *= 0.92 + 0.12 * podNoise(vPodPos.xz * 0.35);
-    podRough = 0.9;
+  // weathering steel: rust in patches, darker streaks running down, a few brighter orange spots
+  corten: /* glsl */ `
+    float rust = podNoise(vPodPos.xz * 1.5 + vPodPos.y * 0.7) * 0.6 + podNoise(vPodPos.xz * 6.0 - vPodPos.y * 2.0) * 0.4;
+    float streak = podNoise(vec2((vPodPos.x + vPodPos.z) * 9.0, vPodPos.y * 0.8));
+    diffuseColor.rgb *= mix(vec3(0.7, 0.62, 0.58), vec3(1.15, 1.0, 0.85), rust) * (0.85 + 0.2 * streak);
+    podRough = 0.8;
   `,
   // wood: grain running along the planks (the longer horizontal axis is unknown, so both, faded by noise)
   wood: /* glsl */ `
@@ -141,8 +172,7 @@ const KINDS: Record<string, keyof typeof COURT> = {
   RG_Rubber_LightBlue: 'rubber',
   RG_Rubber_Terracotta: 'rubber',
   RG_Planting_Ground: 'grass',
-  RG_Deck_Tiles: 'deck',
-  Pavers: 'deck',
+  RG_Corten: 'corten',
   RG_Wood: 'wood',
   RG_Planter_Curb: 'concrete',
 };
@@ -153,11 +183,11 @@ export function dressRoofCourt(root: Object3D) {
     const mesh = o as Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     const m = mesh.material as MeshStandardMaterial;
+    if (m.name === 'RG_Deck_Tiles' || m.name === 'Pavers') return layPaving(mesh, m);
     const kind = KINDS[m.name];
     if (!kind || m.userData.podiumDressed) return;
     m.userData.podiumDressed = true;
-    if (m.name === 'Pavers') m.color.multiplyScalar(1.05);
-    shade(m, `podium-${kind}`, COURT[kind], kind === 'deck' ? { uPave: { value: pave() } } : {});
+    shade(m, `podium-${kind}`, COURT[kind]);
   });
 }
 

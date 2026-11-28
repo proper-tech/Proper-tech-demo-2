@@ -656,7 +656,7 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; enabled: boolean } | null;
   const scene = useThree((s) => s.scene);
-  type Path = { p0: Vector3; t0: Vector3; p1: Vector3; p2: Vector3; p3: Vector3; t1: Vector3; t3: Vector3; f0: number; k: number; done: boolean; dir: Vector3; near: number };
+  type Path = { p0: Vector3; t0: Vector3; p1: Vector3; p2: Vector3; p3: Vector3; t1: Vector3; t3: Vector3; f0: number; k: number; done: boolean; dir: Vector3; near: number; roof: boolean };
   const path = useRef<Path | null>(null);
   useEffect(() => {
     const t1 = floorPoint(to);
@@ -669,7 +669,19 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     // far enough that the whole floor plate (about 26 m) spans two thirds of the view
     const d1 = 13 / Math.tan(half) / 0.66;
     let p1: Vector3, p2: Vector3, p3: Vector3, t3: Vector3;
-    if (to.tower === 'B' || to.tower === 'C') {
+    const court = to.tower === 'A' ? podiumFloors.find((f) => f.floor === to.floor && f.spaces.some((x) => x.type === 'playground')) : undefined;
+    if (court) {
+      // the roof court: not through a window but down from above, onto the view its floor page opens with
+      // (PodiumScene's home: the floor's centre seen from (48, 70, 62) times its size), so the page carries
+      // straight on from the flight
+      const fb = bounds(court.outline);
+      const k = Math.max(0.4, Math.max(fb.u1 - fb.u0, fb.v1 - fb.v0) / 63);
+      t1.set((fb.u0 + fb.u1) / 2, court.z0, -(fb.v0 + fb.v1) / 2);
+      t3 = t1.clone();
+      p3 = t1.clone().add(new Vector3(48 * k, 70 * k, 62 * k));
+      p2 = p3.clone();
+      p1 = t1.clone().add(new Vector3(48 * k, 70 * k, 62 * k).multiplyScalar(1.5));
+    } else if (to.tower === 'B' || to.tower === 'C') {
       // square on to the nearest facade of the plate
       const t = towerPlate(to.tower);
       const hx = (t.u1 - t.u0) / 2;
@@ -765,7 +777,7 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
       p3 = t1.clone().add(dir.clone().multiplyScalar(face - 1.5)).add(new Vector3(0, 0.1, 0));
       t3 = t1.clone().add(new Vector3(0, 0.1, 0));
     }
-    path.current = { p0: camera.position.clone(), t0, p1, p2, p3, t1, t3, f0: camera.fov, k: 0, done: false, dir, near: camera.near };
+    path.current = { p0: camera.position.clone(), t0, p1, p2, p3, t1, t3, f0: camera.fov, k: 0, done: false, dir, near: camera.near, roof: !!court };
     if (controls) controls.enabled = false;
     return () => {
       if (controls) controls.enabled = true;
@@ -787,15 +799,21 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     // on the way round, keep height until near the end, so the camera comes down onto the floor's
     // level from above instead of skimming through trees and neighbouring blocks
     const pos = new Vector3().lerpVectors(z.p0, z.p1, a);
-    pos.y = MathUtils.lerp(z.p0.y, z.p1.y, a * a);
+    // (onto the roof court the other way round: up first, so the way across clears the towers)
+    pos.y = MathUtils.lerp(z.p0.y, z.p1.y, z.roof ? Math.sqrt(a) : a * a);
     pos.lerp(z.p2, b).lerp(z.p3, c * c);
     camera.position.copy(pos);
     const target = z.t0.clone().lerp(z.t1, Math.min(1, a * 1.15)).lerp(z.t3, b);
     if (controls) controls.target.copy(target);
     camera.lookAt(target);
-    camera.fov = MathUtils.lerp(z.f0, 30, a) + 14 * b + 10 * c * c;
-    // close to the glass the near plane must not cut it away before the camera reaches it
-    camera.near = MathUtils.lerp(z.near, 0.05, b);
+    if (z.roof) {
+      // onto the floor page's own lens (PodiumScene: 38 degrees); no glass to pass through
+      camera.fov = MathUtils.lerp(z.f0, 38, smooth(z.k));
+    } else {
+      camera.fov = MathUtils.lerp(z.f0, 30, a) + 14 * b + 10 * c * c;
+      // close to the glass the near plane must not cut it away before the camera reaches it
+      camera.near = MathUtils.lerp(z.near, 0.05, b);
+    }
     camera.updateProjectionMatrix();
     if (z.k >= 1) {
       z.done = true;
