@@ -14,6 +14,7 @@ import { bounds, offsetPolygon } from '@/lib/geometry';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
+import { dressAsphalt } from './asphalt';
 import { Sun, type SunSettings } from './Sun';
 import { fixPeople, usePeopleMotion } from './people';
 import { useTraffic } from './traffic';
@@ -287,7 +288,10 @@ function Environment() {
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
       mesh.castShadow = !(o as { isSkinnedMesh?: boolean }).isSkinnedMesh && (mesh.geometry.boundingSphere?.radius ?? 0) * Math.max(...o.getWorldScale(new Vector3()).toArray()) > 1.5;
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        const color = GROUND_COLORS[m.name.replace(/\.\d{3}$/, '')];
+        const base = m.name.replace(/\.\d{3}$/, '');
+        // the roads and car parks take the photographed asphalt (asphalt.ts); the city's streets share these materials
+        if (base === 'Env Street Asphalt' || base === 'Env Asphalt') dressAsphalt(m as MeshStandardMaterial, gl.capabilities.getMaxAnisotropy());
+        const color = GROUND_COLORS[base];
         // textured ground (photo textures, environment.blend) keeps its own colours
         if (color && 'color' in m && !(m as MeshStandardMaterial).map) (m as MeshStandardMaterial).color.set(color);
       }
