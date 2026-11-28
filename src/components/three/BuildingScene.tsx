@@ -22,6 +22,7 @@ import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
+import { dressPodium } from './podiumDressing';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
 // The complex: a detailed model (public/models/complex.glb: towers, podium with the roof
@@ -105,6 +106,8 @@ function Model() {
         }
       }
     });
+    // the podium's folded cladding and its roof court's surfaces (podiumDressing.ts)
+    dressPodium(scene);
     // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
     const shopGlass = interiorGlass('shop');
     const officeGlass = interiorGlass('office');

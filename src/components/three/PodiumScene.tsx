@@ -16,6 +16,7 @@ import { Escalators, Lifts, Stairs, escalatorVoid, stairOpening, type EscalatorR
 import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
+import { dressRoofCourt } from './podiumDressing';
 
 // One podium floor (block A) in 3D: every space is a coloured floor tile, small rooms get
 // cut-away walls, stairs, lifts and escalators are modelled (three/Cores.tsx), the towers on the
@@ -240,6 +241,7 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     fixPeople(scene);
     const g = new Group();
     for (const o of scene.children) if (o.name.startsWith('RG_')) g.add(SkeletonUtils.clone(o));
+    dressRoofCourt(g); // rubber granules, grass, the slabs' grain (podiumDressing.ts)
     g.traverse((o) => {
       const m = o as Mesh & { isSkinnedMesh?: boolean };
       if (!m.isMesh) return;
