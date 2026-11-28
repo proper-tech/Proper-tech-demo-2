@@ -22,6 +22,7 @@ import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
+import { ParkedCars } from './ParkedCars';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
 // The complex: a detailed model (public/models/complex.glb: towers, podium with the roof
@@ -313,7 +314,7 @@ function Environment() {
  *  too rough for the sun study. */
 // ?v= changes with every rebuild of the file: browsers keep /models for up to 8 days (next.config.ts), so the
 // same address would show visitors the old city for that long
-const CITY_URL = '/models/blocks/city.glb?v=2026-11-28-mainroad';
+const CITY_URL = '/models/blocks/city.glb?v=2026-11-29-facades';
 const noRaycast = () => {};
 
 function City() {
@@ -358,6 +359,7 @@ function City() {
         <planeGeometry args={[3000, 3000]} />
       </mesh>
       <CityTrees blockers={blockers} />
+      <ParkedCars />
     </>
   );
 }
