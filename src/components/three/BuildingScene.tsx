@@ -15,6 +15,7 @@ import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
 import { dressStreet } from './streetPhotos';
+import { GroundShade } from './GroundShade';
 import { Sun, type SunSettings } from './Sun';
 import { fixPeople, usePeopleMotion } from './people';
 import { useTraffic } from './traffic';
@@ -358,6 +359,7 @@ function City() {
         <planeGeometry args={[3000, 3000]} />
       </mesh>
       <CityTrees blockers={blockers} />
+      <GroundShade />
     </>
   );
 }
