@@ -52,6 +52,13 @@ site's car; `D<floor>_cams.json` holds each floor's tour stops (block metres: x 
    Хурдан болгох бол эхлээд `set SAMPLES=64` гэж бичнэ (cmd), PowerShell-д `$env:SAMPLES=64`.
 2. Сайтад тавина: `python3 -I interior/tools/publish_blockd.py . <давхар>` → `public/tour-d/<давхар>`.
 
+**The published block D panoramas are repainted (2026-11-29).** All 22 pictures in `public/tour-d/{0,1,2,3}/` are the
+renders repainted as photographs by Magnific's image model (auto mode, 2:1, 4K, 205 credits each), asked to keep
+every edge where it is and change only materials and light; each result was checked against its render, resized
+to 4096 × 2048, and its 360° join eased over 24 px. What shows through floor 1's glass and the car parks' strip
+windows is the model's invention, as the renders' backdrop was. `publish_blockd.py` writes the plain renders
+back over them, so repaint again after republishing a floor (the originals are in git history).
+
 Rebuild the scenes: `python3 -I interior/tools/build_blockd.py interior/F.blend <car.glb> interior` and
 `python3 -I interior/tools/build_blockd_parking.py interior/F.blend <car.glb> interior <0|2|3>` (bpy as a module;
 car.glb is `Env_Car_01` cut out of `public/models/blocks/environment.glb`).

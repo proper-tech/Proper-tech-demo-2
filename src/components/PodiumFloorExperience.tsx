@@ -252,7 +252,6 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
                 hovered={hovered}
                 onHover={setHovered}
                 hud={hud}
-                photo={pano?.top}
               />
             )
           ) : (
