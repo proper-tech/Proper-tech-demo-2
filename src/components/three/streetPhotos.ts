@@ -1,4 +1,4 @@
-import { RepeatWrapping, SRGBColorSpace, TextureLoader, type MeshStandardMaterial, type Texture } from 'three';
+import { LoadingManager, RepeatWrapping, SRGBColorSpace, TextureLoader, type MeshStandardMaterial, type Texture } from 'three';
 
 /**
  * Photographed surfaces for the street model's roads, pavements and kerbs (all Poly Haven, CC0), in place of its
@@ -19,7 +19,9 @@ const SURFACES: Record<string, Surface> = {
   'Env Kerb': { dir: '/textures/pavement/gravel-concrete-03', tile: 0, uv: 1 },
 };
 
-const loader = new TextureLoader();
+// its own loading manager: dressStreet runs while the city renders, and a loader on three's default manager would
+// update drei's loading bar (useProgress) mid-render, which React refuses ("Cannot update a component while rendering")
+const loader = new TextureLoader(new LoadingManager());
 const cache = new Map<string, Promise<Texture>>();
 function texture(url: string, repeat: number, colour: boolean, anisotropy: number) {
   const key = `${url}|${repeat}`;

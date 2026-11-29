@@ -15,26 +15,11 @@ const en = {
   },
   nav: { info: 'Project information', views: 'Window views', floors: 'Floors', explore: 'Explore', layouts: 'Layouts', contact: 'Contact', language: 'Language', menu: 'Menu' },
   hero: {
-    lead: 'Two 16-storey towers on a podium of shops and services, with a playground on the roof.',
+    lead: 'Homes in two 16-storey towers, with shops and services downstairs and a playground on the roof between them.',
     toFloors: 'Choose your floor',
     pause: 'Pause the film',
     play: 'Play the film',
     visual: 'Visualisation',
-  },
-  // the landmarks named beside the location film
-  location: {
-    square: 'Sükhbaatar Square',
-    embassy: 'Embassy of China',
-    roundabout: 'Bayanburd roundabout',
-  },
-  hook: {
-    eyebrow: 'Location',
-    heading: 'In the heart of the city, minutes from everything',
-    lead: 'From the whole of Ulaanbaatar down to the site, then the way to three landmarks close by.',
-    km: '{km} km',
-    watch: 'Watch full screen',
-    label: 'Location film: Ulaanbaatar, the site and the routes to three landmarks',
-    note: 'Distances by road. The towers are shown as designed.',
   },
   explore: {
     heading: 'Step inside',

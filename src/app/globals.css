@@ -76,7 +76,7 @@ button {
   font-size: 0.875rem;
 }
 
-/* Header: the name on the left; languages, "Choose your floor" and a menu on the right. On the home page
+/* Header: the name on the left and a menu (sections, then languages) on the right. On the home page
    (.is-over) it floats over the film; with the motion layer it stays fixed and turns solid once the film
    has scrolled past (html[data-scrolled], Motion.tsx); without it it scrolls away with the page. */
 
@@ -147,59 +147,7 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   gap: 0.75rem;
 }
 
-.languages {
-  display: flex;
-  list-style: none;
-  margin: 0;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.site-header.is-over .languages {
-  border-color: rgb(255 255 255 / 0.35);
-  background: rgb(255 255 255 / 0.1);
-  color: inherit;
-}
-
-html[data-scrolled] .site-header.is-over .languages {
-  border-color: var(--line);
-  background: var(--paper);
-}
-
-.languages a {
-  display: block;
-  padding: 0.2rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.languages a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.site-header.is-over .languages a[aria-current] {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-html[data-scrolled] .site-header.is-over .languages a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.header-cta {
-  min-height: 38px;
-  padding: 0 1rem;
-  font-size: 0.875rem;
-}
-
-/* the menu: every section of the home page */
+/* the menu: every section of the home page, and the languages at the bottom */
 .header-menu {
   position: relative;
 }
@@ -284,24 +232,33 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   background: var(--board);
 }
 
-/* phones: the button gives way to the menu and the language switch tightens up (".header-end" so this
-   wins over .pill further down) */
+/* the languages: a row of three under the sections, the current one filled */
+.header-sheet .languages {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.35rem 0.2rem;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.header-sheet .languages a {
+  display: block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.header-sheet .languages a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 @media (max-width: 40rem) {
-  .header-end .header-cta {
-    display: none;
-  }
-
-  .header-end {
-    gap: 0.5rem;
-  }
-
   .brand-logo {
     width: 34px;
     height: 34px;
-  }
-
-  .languages a {
-    padding: 0.2rem 0.5rem;
   }
 }
 
@@ -3231,6 +3188,64 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   }
 }
 
+/* the band between the hero film and the 3D building: the picker's heading on the left, three figures on the
+   right, on the page's light ground so the dark film ends clearly before the model begins */
+.lead-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1rem, 6vw, 6rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lead-in h2 {
+  max-width: 22ch;
+  font-size: clamp(1.9rem, 3.6vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lead-in-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  margin: 0;
+}
+
+/* the number first, its label under it, so the numbers line up however many lines a label takes */
+.lead-in-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.lead-in-stats dd {
+  order: -1;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.lead-in-stats dt {
+  color: var(--stone);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 52rem) {
+  .lead-in {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
 /* the floor picker: its side column is a dark panel beside the 3D building */
 .home .picker-side {
   align-self: stretch;
@@ -4533,130 +4548,6 @@ html.js-motion .fx.rv.is-in {
 .has-full-stage,
 .has-full-stage body {
   overflow: hidden;
-}
-
-/* ==== The hook: the location film, first after the hero story (HookFilm.tsx) ====
-   On a phone the upright film fills the width with the words under it; on a bigger screen the wide film runs
-   across the top of the section and the words sit under it in two columns. */
-.hook {
-  padding: 2rem clamp(1rem, 4vw, 3rem) clamp(3rem, 6vw, 6rem);
-  background: var(--ink);
-  color: #fff;
-}
-
-.hook-frame {
-  /* as wide as the section allows, but never taller than the screen under the header */
-  width: min(100%, 1600px, (100svh - var(--header) - 4rem) * 16 / 9);
-  margin: 0 auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 24px;
-  overflow: hidden;
-  background: #0b1424;
-  box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-
-.hook-frame video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hook-text {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: start;
-  max-width: 1600px;
-  margin: clamp(2rem, 4vw, 3.5rem) auto 0;
-}
-
-.hook-eyebrow {
-  margin: 0 0 0.75rem;
-  color: var(--amber);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.hook-text h2 {
-  margin: 0 0 1rem;
-  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-}
-
-.hook-text .lead,
-.hook-text .note {
-  color: rgb(255 255 255 / 0.72);
-}
-
-.hook-places {
-  margin: 0 0 1.75rem;
-  padding: 0;
-  list-style: none;
-  counter-reset: place;
-}
-
-.hook-places li {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  counter-increment: place;
-  font-size: 1.0625rem;
-}
-
-/* the numbers match the markers at the end of the film */
-.hook-places li::before {
-  content: counter(place);
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  background: #28aabe;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.hook-places strong {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.hook-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-
-.hook-actions .pill {
-  cursor: pointer;
-  font: inherit;
-  font-weight: 500;
-}
-
-@media (max-width: 52rem) {
-  .hook {
-    padding: 0 0 clamp(3rem, 8vw, 4rem);
-  }
-
-  .hook-frame {
-    width: 100%;
-    aspect-ratio: 9 / 16;
-    border-radius: 0;
-  }
-
-  .hook-text {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
-    padding-inline: clamp(1rem, 5vw, 2rem);
-  }
 }
 
 /* The finder over the lift panel (FloorPicker): bedrooms and sunlight, as chips on the dark column. A floor

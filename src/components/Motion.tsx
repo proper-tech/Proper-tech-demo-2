@@ -47,11 +47,21 @@ export function Motion() {
     const toggle = document.querySelector<HTMLButtonElement>('.story-toggle');
     if (story && film) {
       const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      const thrifty = !!conn && (conn.saveData === true || /2g|3g/.test(conn.effectiveType ?? ''));
+      // Only data saving or a 2G link keeps the still: Chrome's effectiveType is a rough guess that often says "3g"
+      // on ordinary Wi-Fi, and skipping on it left the film unplayed for visitors with a perfectly good connection.
+      const thrifty = !!conn && (conn.saveData === true || /2g/.test(conn.effectiveType ?? ''));
       let paused = false; // by the visitor
       let seen = true;
       const run = () => {
-        if (!paused && seen && film.preload === 'auto') film.play().catch(() => {});
+        if (!paused && seen && film.preload === 'auto')
+          film.play().catch((e: DOMException) => {
+            // The browser refused to start it by itself (Safari in Low Power Mode, a strict autoplay setting): the
+            // still stays, and the button offers play, which a click is allowed to do. A play() cut short by
+            // pause() also rejects; that one is expected, not an error.
+            if (e.name !== 'NotAllowedError') return;
+            paused = true;
+            label();
+          });
         else film.pause();
       };
       const label = () => {
