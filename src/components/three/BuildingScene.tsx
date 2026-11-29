@@ -88,6 +88,10 @@ const GLASS: Record<string, { color: string; roughness: number }> = {
   'Glass Shopfront': { color: '#16222F', roughness: 0.06 },
 };
 
+/** The podium's and block D's glass: dark, tinted a little blue-grey, very smooth and partly metallic, so the
+ *  sky, the street and the towers reflect in it as in real shop glass by day, and nothing shows behind it. */
+const PLAIN_GLASS = new MeshStandardMaterial({ name: 'Podium Glass Plain', color: '#2B3A48', roughness: 0.03, metalness: 0.7, envMapIntensity: 2.2 });
+
 function Model() {
   const { scene, animations } = useGLTF(MODEL_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
@@ -114,20 +118,16 @@ function Model() {
     dressPodium(scene);
     // the roof court's shrubs move in the wind and vary in colour (vegetation.ts)
     dressVegetation(scene);
-    // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
-    const shopGlass = interiorGlass('shop');
-    const officeGlass = interiorGlass('office');
+    // the podium's and block D's glass: plain reflecting glass, nothing drawn behind it. The shops, offices and
+    // parking once painted behind it (interiorGlass) looked fake at street level (the owner's request).
     scene.getObjectByName('Podium')?.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-      if (mesh.material.name === 'Glass Shopfront') mesh.material = shopGlass;
-      else if (mesh.material.name === 'Glass') mesh.material = officeGlass;
+      if (mesh.material.name === 'Glass Shopfront' || mesh.material.name === 'Glass') mesh.material = PLAIN_GLASS;
     });
-    // block D: its store on the ground floor, parking decks above (storeys from data/blockD.ts)
-    const dGlass = interiorGlass('shop', { storeys: [4.5, 7.8, 10.8, 0.3], shopType: 0, parking: true });
     scene.getObjectByName('Annex')?.traverse((o) => {
       const mesh = o as Mesh;
-      if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name === 'D Glass') mesh.material = dGlass;
+      if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name === 'D Glass') mesh.material = PLAIN_GLASS;
     });
     // the towers' glass shows homes behind it (interiorGlass.ts)
     const homeGlass = interiorGlass('home');
@@ -191,9 +191,8 @@ const PODIUM_GLASS_URL = '/models/blocks/A-glass.glb';
 function PodiumGlass() {
   const { scene } = useGLTF(PODIUM_GLASS_URL, DRACO_URL);
   useMemo(() => {
-    const glass = interiorGlass('office');
     scene.traverse((o) => {
-      if ((o as Mesh).isMesh) (o as Mesh).material = glass;
+      if ((o as Mesh).isMesh) (o as Mesh).material = PLAIN_GLASS;
     });
   }, [scene]);
   return <primitive object={scene} />;
