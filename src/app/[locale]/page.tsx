@@ -6,47 +6,29 @@ import { HoverClip } from '@/components/HoverClip';
 import { Motion } from '@/components/Motion';
 import { SitePlan } from '@/components/SitePlan';
 import { PlanGroup } from '@/components/Plan2D';
-import { FLOOR_MAX, FLOOR_MIN, capacity, units } from '@/data/building';
+import { FLOOR_MAX, capacity, units } from '@/data/building';
 import { apartmentTypes, flatColors, layouts } from '@/data/layouts';
 import { planPhotos } from '@/data/planPhotos';
 import { fmt, getDict } from '@/i18n/config';
 import { SALES_PHONE } from '@/data/contact';
 import { layoutArea, m, maxCeiling } from '@/lib/geometry';
 
-// The home page in screens, scrolling freely: a sunset loop stays pinned full-screen behind the intro, then a
-// drone flight round the complex plays with the scroll under the four chapters (a screen and a leg each), then
-// the floor picker, four ways to explore as photo
-// cards, the apartment types in a sideways row, the site plan on an amber band, the film with controls and
-// a contact close. Motion.tsx (mounted last) fades things in, counts the figures and tracks the chapter.
+// The home page, scrolling freely: a full-screen film of the complex behind the name, then the floor picker,
+// four ways to explore as photo cards, the apartment types in a sideways row, the site plan on an amber band and
+// a contact close. Motion.tsx (mounted last) starts the film, fades things in and counts the figures.
 
-/** The complex at sunset, behind the intro: a still and the loop made from it (Magnific, Kling 2.5: clouds,
- *  traffic and window lights moving, the building still). The still is the page's first picture, so it comes in
- *  the size the screen needs (AVIF where the browser takes it); the loop starts only once the page has loaded
- *  (Motion.tsx), so its 6 MB never hold up the first paint. */
+/** The hero film: 12.5 s in five shots, cut from Kling 2.5 clips (Magnific) animated from frames of the complex:
+ *  a drone push towards the towers at sunset, a rise between them past the glass corners, a slide along an
+ *  apartment's oak dining table, the roof garden with people, and a descent that ends on the opening frame, so the
+ *  loop has no seam. The interior and roof frames were sharpened with Magnific first. All of it is a visualisation,
+ *  and says so on the page. The still is the sunset render the film opens on, shown at once in the size the
+ *  screen needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
+ *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
-const HERO_LOOP = '/media/hero-loop.mp4';
-/** The drone flight behind the chapters: the first flight's camera path (four frames of the film, scripts/
- *  build-film.py --stills 1000,240,550,700, with Kling 2.5 legs between them, one per chapter), repainted frame
- *  for frame as a sunset over Ulaanbaatar by Seedance 2.5's video edit in Higgsfield, with stills in the hero's
- *  light and materials as its references, so every move is the old one and only the city, light and building
- *  surfaces changed. The edit's brightness flickered from frame to frame, which shimmers when scrolled, so it
- *  was evened out (ffmpeg deflicker and a temporal denoise). Its timing then had a fault about once a second
- *  (from a frame-rate conversion along the way): a frame shown twice, or one left out, which jolts the flight. The
- *  repeats were dropped and each gap filled with a motion-compensated frame halfway across it (ffmpeg
- *  minterpolate), one uneven stretch near the end re-spaced; the chapters' waypoints moved by two frames at most.
- *  The edit and the smoothing had left it soft at 1600 x 900, so Topaz Video (in Higgsfield) upscaled it to 4K,
- *  brought down to 1920 x 1080. The scroll moves it by seeking, and a seek decodes every frame from the last
- *  keyframe: so a keyframe every third frame and no B-frames, a couple of frames per seek, or it stutters. (A
- *  2560 x 1440 copy for high-density screens decoded 2.6 times as much per seek and did.) Browsers keep /media
- *  for a week (next.config.ts), so a new flight goes in under a new name, never over the old one. */
-const FLIGHT = '/media/flight-sunset-6.mp4';
-const FLIGHT_POSTER = '/media/flight-sunset-6-poster.jpg';
-/** Both videos fill the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
- *  frame. Such screens get that middle as its own file: 720 x 1080 cut from the centre at full height, so as
- *  sharp as before at about a third of the pixels (the loop 2.2 MB instead of 5.8, the flight 7.2 instead of
- *  15.5, keeping its keyframe every third frame). Cut with ffmpeg -vf crop=720:1080:600:0, libx264 -crf 19 for
- *  the loop, -crf 24 -g 3 -bf 0 for the flight. A screen taller than 2:3 is filled by it edge to edge; wider ones
- *  keep the full frame. Motion.tsx loads the videos again if the phone is turned. */
+const HERO_FILM = '/media/hero-film-1.mp4';
+/** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
+ *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
+ *  at about a third of the pixels. Motion.tsx loads it again if the phone is turned. */
 const PORTRAIT = '(max-aspect-ratio: 2/3)';
 const portraitCut = (src: string) => src.replace(/\.mp4$/, '-portrait.mp4');
 /** The window views' band in "Step inside": the drone's photograph out of the top floor's north-east apartment
@@ -66,16 +48,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // an apartment with the rendered 360° photo tour (plan D), for the "walk through" card
   const showUnit = units.find((u) => u.layout === 'D') ?? units[0];
 
-  // the chapters over the film: captions for what the film is showing at that moment, each with the place on
-  // the site where that part of the complex can be looked at more closely
-  const chapters = ['location', 'towers', 'podium', 'homes'] as const;
-  const chapterLinks: Record<(typeof chapters)[number], string> = {
-    location: '#floors',
-    towers: '#floors',
-    podium: `/${locale}/floors/A/4`,
-    homes: '#layouts',
-  };
-
   // places to step into that the page itself doesn't show (the floor picker and site plan are on it)
   const explore = [
     // golden-hour renders (Magnific: upscaled, relit to the hero's light), each with its hover clip of the same name
@@ -87,16 +59,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <main className="home">
       <section className="story">
-        {/* pinned while the chapters scroll over it: the sunset loop behind the intro, then a drone flight round
-            the complex whose frames follow the scroll (Motion.tsx), one leg per chapter; the rail at the bottom
-            shows which chapter you are in, and its names take you to a chapter */}
+        {/* the hero: a 12-second film of the complex in five shots (page top), playing in a loop behind the
+            name. The still shows at once; Motion.tsx starts the film once the page has loaded, and not at all for
+            reduced motion or on a slow or data-saving connection. The button pauses it (a loop over 5 s must
+            have one). */}
         <div className="story-stage">
-          {/* neither video downloads with the page: Motion.tsx starts the loop once the page has loaded and the
-              flight soon after (on a slow or data-saving connection, not until the visitor scrolls). The still
-              covers the loop until it plays, and stays for reduced motion or without script. */}
           <video className="story-film" muted loop playsInline preload="none" aria-hidden="true">
-            <source media={PORTRAIT} src={portraitCut(HERO_LOOP)} type="video/mp4" />
-            <source src={HERO_LOOP} type="video/mp4" />
+            <source media={PORTRAIT} src={portraitCut(HERO_FILM)} type="video/mp4" />
+            <source src={HERO_FILM} type="video/mp4" />
           </video>
           <picture>
             <source type="image/avif" srcSet={`${HERO}-1200.avif 1200w, ${HERO}-2400.avif 2400w`} sizes="100vw" />
@@ -110,30 +80,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               decoding="async"
             />
           </picture>
-          <video className="story-flight" data-poster={FLIGHT_POSTER} muted playsInline preload="none" aria-hidden="true">
-            <source media={PORTRAIT} src={portraitCut(FLIGHT)} type="video/mp4" />
-            <source src={FLIGHT} type="video/mp4" />
-          </video>
-          <nav className="story-hud" aria-label={t.story.rail}>
-            <p className="hud-count" aria-hidden="true">
-              {chapters.map((key, i) => (
-                <b key={key} data-dot={key}>
-                  {String(i + 1).padStart(2, '0')}
-                </b>
-              ))}
-              <span>/ {String(chapters.length).padStart(2, '0')}</span>
-            </p>
-            <ol className="hud-rail">
-              {chapters.map((key) => (
-                <li key={key} data-dot={key}>
-                  <a href={`#story-${key}`}>{t.story[key].title}</a>
-                </li>
-              ))}
-            </ol>
-          </nav>
         </div>
 
-        <div className="story-chapter story-intro" data-chapter="intro">
+        <div className="story-intro">
           <p className="story-kicker">{t.home.address}</p>
           <h1>{t.site.name}</h1>
           <p className="story-lead">{t.hero.lead}</p>
@@ -144,19 +93,12 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </div>
 
-        {/* a screen per chapter, the flight landing on what its caption is about; captions alternate sides */}
-        {chapters.map((key, i) => (
-          <div key={key} id={`story-${key}`} className="story-chapter story-leg" data-chapter={key} data-side={i % 2 ? 'right' : 'left'}>
-            <div className="chapter-caption fx">
-              <h2>{t.story[key].title}</h2>
-              <p>{fmt(t.story[key].line, { count: units.length, min: FLOOR_MIN, max: FLOOR_MAX })}</p>
-              <a className="chapter-link" href={chapterLinks[key]}>
-                {t.story[key].link}
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-          </div>
-        ))}
+        <div className="story-controls">
+          <span>{t.hero.visual}</span>
+          <button type="button" className="story-toggle" data-pause={t.hero.pause} data-play={t.hero.play} aria-label={t.hero.pause} hidden>
+            <span aria-hidden="true" />
+          </button>
+        </div>
       </section>
 
       <FloorPicker>
@@ -194,13 +136,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <span className="views-band-line">{t.explore.views.line}</span>
             <span className="views-band-where">{t.explore.views.where}</span>
             <span className="pill pill-primary">{t.explore.views.cta} →</span>
-          </span>
-          <span className="views-band-seasons" aria-hidden="true">
-            {BAND_SEASONS.map((se, i) => (
-              <span key={se} style={{ '--i': i } as React.CSSProperties}>
-                {t.views.seasons[se]} · {se === 'winter' ? t.explore.views.photo : t.explore.views.ai}
-              </span>
-            ))}
           </span>
         </Link>
         <ul className="explore-cards">

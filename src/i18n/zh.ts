@@ -19,13 +19,9 @@ const zh: Dict = {
   hero: {
     lead: '两座16层住宅塔楼坐落于商业服务裙楼之上，屋顶设有儿童游乐场。',
     toFloors: '选择楼层',
-  },
-  story: {
-    rail: '章节',
-    location: { title: '位置', line: '乌兰巴托市中心钦格尔泰区，临主干道。', link: '在地图上查看' },
-    towers: { title: '双塔', line: 'B座与C座，各16层，{min}层以上为住宅。', link: '选择楼层' },
-    podium: { title: '裙楼与屋顶', line: '塔楼下方为三层商业服务，两座塔楼之间的屋顶设有游乐场。', link: '参观裙楼' },
-    homes: { title: '您的家', line: '三种户型，每套均带阳台，并为住户提供室内停车位。', link: '查看户型' },
+    pause: '暂停视频',
+    play: '播放视频',
+    visual: '效果示意',
   },
   explore: {
     heading: '走进去看看',
@@ -51,8 +47,6 @@ const zh: Dict = {
       cta: '查看景观',
       badge: '无人机实拍',
       where: 'B栋 16层，朝东北',
-      photo: '无人机实拍',
-      ai: 'AI预览',
     },
   },
   callback: {

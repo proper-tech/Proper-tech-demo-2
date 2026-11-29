@@ -45,7 +45,7 @@ npm run build && npm start
 | Room sizes and ceiling heights | "Rooms and sizes" table and the 2D plan |
 | Road, pavement and kerb surfaces in the 3D view | `public/textures/asphalt/`, `public/textures/pavement/`: Poly Haven's "Aerial Asphalt 01" (30 m tile), "Floor Tiles 09" (Ulaanbaatar's ribbed concrete slabs) and "Gravel Concrete 03", all CC0; put on the street models' materials by `three/streetPhotos.ts` |
 | Podium cladding and roof court | `three/podiumDressing.ts`, on the client as the model loads: each triangle of the podium's front cladding rises to a low point (6-22 cm) like folded metal; the roof court's paving is the photographed concrete slabs (`public/textures/pavement/floor-tiles-09`, world-scaled), its rubber, grass, wood, weathering steel and planter kerbs get grain drawn in world metres. The podium's roof floor view (`PodiumScene`) stands the real towers from `complex.glb` round the court (cut 7 m up in the overview, full height at eye level) and, at eye level, a switch between the same 3D city as the building view (`cityModel.ts`) round it, fading into a pale sky («3D render», the default), and the drone's 360° photograph from beside block B, floor 5, with its top eased into haze (`public/views/court-skyline.jpg`, made by `scripts/court-skyline.py` from `public/views/4k/B-05.jpg`; «Real photo», where one cannot look more than 8° up). Picking floor 4 in the building view flies down onto that page's opening view, and the page lifts the faded cover once drawn |
-| Home page videos | The sunset loop behind the intro and the scroll-driven flight behind the chapters (`public/media/hero-loop.mp4`, `flight-sunset-6.mp4`, `Motion.tsx`) |
+| Home page film | A 12.5 s looping visualisation behind the name, five shots cut from Kling 2.5 clips made with Magnific (`public/media/hero-film-1.mp4`, started by `Motion.tsx`; how it was made is beside `HERO_FILM` in `page.tsx`) |
 | Chinese, English, Mongolian | `src/i18n/{zh,en,mn}.ts`, URL prefix `/zh`, `/en`, `/mn`; the 360° tours' own text in `interior/tools/tour_languages.json` (`interior/README.md`, "Languages") |
 
 ## Replacing the mock content
@@ -118,10 +118,9 @@ npm run build && npm start
   sharp from `public/views/window/NE/floor-16/<season>.webp`; remake them if that view changes.
 - **Hero still** (`public/media/hero-sunset-*`): the 2400 px WebP is the master; the 1200 px WebP and the
   AVIFs are made from it with sharp. Remake them when it changes.
-- **Home page videos** (`public/media/hero-loop.mp4`, `flight-sunset-6.mp4`): each has a `-portrait.mp4` cut
-  for phones held upright, the middle 720 × 1080 of the frame (the only part such a screen shows). Remake it
-  whenever the video changes; the ffmpeg settings are in `page.tsx`, beside `PORTRAIT`. The flight's keeps a
-  keyframe every third frame (`-g 3 -bf 0`), or scrolling it stutters.
+- **Home page film** (`public/media/hero-film-1.mp4`): has a `-portrait.mp4` cut for phones held upright, the
+  middle 720 × 1080 of the frame (the only part such a screen shows). Remake it whenever the film changes, and
+  give a new film a new name (`/media` is cached for a week).
 - **Furniture**: swap the box furniture in `three/Furniture.tsx` for glTF models (`useGLTF` from
   `@react-three/drei`).
 - **Texts**: the three files in `src/i18n`. The site name is `site.name` in each.
