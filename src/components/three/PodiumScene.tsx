@@ -3,10 +3,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { EquirectangularReflectionMapping, ExtrudeGeometry, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
+import { Color, ExtrudeGeometry, Fog, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import type { Rect } from '@/data/building';
-import site from '@/data/site.json';
 import { defaultFinish } from '@/data/finishes';
 import { getPodiumFloor, listedSpaces, type Decor, type PodiumFloor, type PodiumSpace, type PodiumSpaceType } from '@/data/podium';
 import { bounds, inPolygon, offsetPolygon, polygonCentre, type Pt } from '@/lib/geometry';
@@ -19,6 +18,7 @@ import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
 import { dressRoofCourt } from './podiumDressing';
 import { interiorGlass } from './interiorGlass';
+import { CITY_URL } from './cityModel';
 
 // One podium floor (block A) in 3D: every space is a coloured floor tile, small rooms get
 // cut-away walls, stairs, lifts and escalators are modelled (three/Cores.tsx), the towers on the
@@ -418,7 +418,7 @@ function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; c
       }
       return c;
     };
-    for (const name of ['Tower_B', 'Tower_C']) {
+    for (const name of ['Tower_B', 'Tower_C', 'Annex']) {
       const t = scene.getObjectByName(name);
       if (!t) continue;
       const copy = t.clone(true);
@@ -439,28 +439,43 @@ function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; c
   return <primitive object={towers} position={[-cu, -z0, cv]} />;
 }
 
-/** At eye level the court is seen against the real city: the drone's 360° photograph taken beside block B at
- *  about this height (floor 5), as the sky and skyline round it. The stitch stops 14-16 degrees above the
- *  horizon, which cut tall buildings near by off in a hard line; public/views/court-skyline.jpg is that photo
- *  with its top eased into the sky from 7 degrees up, as the winter haze does. Its middle is true north,
- *  turned onto the plan as the building view's reflections are (site.rotation). Only while walking: the
- *  overview keeps the page's plain background. */
-const SKYLINE_URL = '/views/court-skyline.jpg';
+/** At eye level the court is seen among the real city: the same 3D city as the building view's (its streets
+ *  and the buildings round the site, to scale and in the right places, so they move as one walks), on a
+ *  plain street-level ground, fading into a pale winter sky with distance. The drone's photograph was tried
+ *  here first, but as a backdrop at infinity its near buildings looked huge and flat. Only while walking:
+ *  the overview keeps the page's plain background. */
+const SKY = '#DCE1E7';
 
-function Skyline() {
-  const map = useLoader(TextureLoader, SKYLINE_URL);
+function CityRound({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
+  const { scene: city } = useGLTF(CITY_URL, DRACO_URL);
   const scene = useThree((st) => st.scene);
+  const copy = useMemo(() => {
+    const c = city.clone(true);
+    c.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh) m.raycast = noRay;
+    });
+    return c;
+  }, [city]);
   useEffect(() => {
-    map.mapping = EquirectangularReflectionMapping;
-    map.colorSpace = SRGBColorSpace;
-    const before = scene.background;
-    scene.background = map;
-    scene.backgroundRotation.set(0, (site.rotation * Math.PI) / 180, 0);
+    const before = { background: scene.background, fog: scene.fog };
+    scene.background = new Color(SKY);
+    scene.fog = new Fog(SKY, 90, 520);
     return () => {
-      scene.background = before;
+      scene.background = before.background;
+      scene.fog = before.fog;
     };
-  }, [map, scene]);
-  return null;
+  }, [scene]);
+  return (
+    <group position={[-cu, -z0, cv]}>
+      <primitive object={copy} />
+      {/* the street-level ground the city stands on */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.15, 0]} raycast={noRay}>
+        <planeGeometry args={[1600, 1600]} />
+        <meshStandardMaterial color="#77756F" roughness={1} />
+      </mesh>
+    </group>
+  );
 }
 
 /** Tells the page, a few frames after it mounts (inside the models' Suspense), that the view is on screen. */
@@ -569,8 +584,6 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           frame={frame}
           home={home}
           overview={{ enableZoom: true, minDistance: 12, maxDistance: 170, minPolarAngle: 0.1, maxPolarAngle: Math.PI / 2.3 }}
-          // the skyline is the drone's photograph, which ends 14 degrees above the horizon: no looking past it
-          maxLookUp={0.14}
         />
       ) : (
         <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={170} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />
@@ -676,7 +689,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
 
       {terrace && tour.kind !== 'overview' && (
         <Suspense fallback={null}>
-          <Skyline />
+          <CityRound cu={cu} cv={cv} z0={floor.z0} />
         </Suspense>
       )}
       <Projector anchors={anchors} layer={layer} />
