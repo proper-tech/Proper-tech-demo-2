@@ -3153,6 +3153,56 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   color: rgb(247 239 227 / 0.84);
 }
 
+/* While the film is over its map (Motion.tsx sets data-map) the hero's words step aside quickly, so the map's own
+   labels and routes read; as the towers rise out of the map they come back one after another out of a slight blur,
+   the name settling from wider spacing. The vignette lightens over the map and darkens again with them. */
+.story-intro > * {
+  --d: calc(var(--k, 0) * 0.16s);
+  transition:
+    opacity 0.9s var(--ease-out) var(--d),
+    transform 0.9s var(--ease-out) var(--d),
+    filter 0.9s var(--ease-out) var(--d),
+    letter-spacing 1.6s var(--ease-out) var(--d),
+    visibility 0s linear var(--d);
+}
+
+.story-intro > :nth-child(2) {
+  --k: 1;
+}
+
+.story-intro > :nth-child(3) {
+  --k: 2;
+}
+
+.story-intro > :nth-child(4) {
+  --k: 3;
+}
+
+.story[data-map] .story-intro > * {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+  visibility: hidden;
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease,
+    filter 0.5s ease,
+    letter-spacing 0.5s ease,
+    visibility 0s linear 0.5s;
+}
+
+.story[data-map] .story-intro h1 {
+  letter-spacing: 0.24em;
+}
+
+.story-stage::after {
+  transition: opacity 1s ease;
+}
+
+.story[data-map] .story-stage::after {
+  opacity: 0.45;
+}
+
 .story-controls {
   position: absolute;
   right: clamp(1rem, 3vw, 2.5rem);
