@@ -76,6 +76,13 @@ export function Motion() {
         run();
       };
       const playing = () => story.querySelector('.story-stage')?.classList.add('is-playing');
+      // While the film is over its map (data-map on the video, page.tsx) the name and its lines step aside, and they
+      // come back in turn as the towers rise out of the map. Paused, they always show.
+      const [mapIn, mapOut] = (film.dataset.map ?? '').split(' ').map(Number);
+      const onTime = () => {
+        const t = film.currentTime;
+        story.toggleAttribute('data-map', !film.paused && t >= mapIn && t < mapOut);
+      };
       const onLoad = () => {
         if (thrifty) return;
         film.preload = 'auto';
@@ -99,6 +106,10 @@ export function Motion() {
         run();
       };
       film.addEventListener('playing', playing, { once: true });
+      if (mapIn < mapOut) {
+        film.addEventListener('timeupdate', onTime);
+        film.addEventListener('pause', onTime);
+      }
       toggle?.addEventListener('click', onToggle);
       turned?.addEventListener('change', swap);
       if (document.readyState === 'complete') onLoad();
@@ -106,6 +117,9 @@ export function Motion() {
       off.push(() => {
         io.disconnect();
         film.removeEventListener('playing', playing);
+        film.removeEventListener('timeupdate', onTime);
+        film.removeEventListener('pause', onTime);
+        story.removeAttribute('data-map');
         toggle?.removeEventListener('click', onToggle);
         turned?.removeEventListener('change', swap);
         removeEventListener('load', onLoad);

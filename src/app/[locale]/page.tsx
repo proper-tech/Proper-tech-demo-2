@@ -35,6 +35,10 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
  *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
 const HERO_FILM = '/media/hero-film-8.mp4';
+/** Where the film is over its map, in seconds: from just before the climb into it (7.9 s) to the towers standing
+ *  whole again (24.8 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
+ *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
+const HERO_FILM_MAP = '7.4 24.8';
 /** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
  *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
  *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
@@ -74,7 +78,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             reduced motion or on a slow or data-saving connection. The button pauses it (a loop over 5 s must
             have one). */}
         <div className="story-stage">
-          <video className="story-film" muted loop playsInline preload="none" aria-hidden="true">
+          <video className="story-film" muted loop playsInline preload="none" aria-hidden="true" data-map={HERO_FILM_MAP}>
             <source media={PORTRAIT} src={portraitCut(HERO_FILM)} type="video/mp4" />
             <source src={HERO_FILM} type="video/mp4" />
           </video>
