@@ -4,7 +4,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Environment as Hdri, useGLTF, useProgress } from '@react-three/drei';
 import site from '@/data/site.json';
-import { Color, EquirectangularReflectionMapping, Quaternion, Fog, Mesh as ThreeMesh, Scene, NeutralToneMapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, MathUtils, Plane, Raycaster, Shape, Spherical, Vector3, type Group, type Material, type Object3D, type Mesh, MeshStandardMaterial, type PerspectiveCamera } from 'three';
+import { Color, EquirectangularReflectionMapping, Fog, Mesh as ThreeMesh, Scene, NeutralToneMapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, MathUtils, Plane, Raycaster, Shape, Spherical, Vector3, type Group, type Material, type Object3D, type Mesh, MeshStandardMaterial, type PerspectiveCamera } from 'three';
 import { FLOOR_HEIGHT, FLOOR_MAX, FLOOR_MIN, PODIUM_HEIGHT, ROOF_LEVEL, coreFor, floorLevel, getFloor, towerPlate, towers, type FloorSummary } from '@/data/building';
 import { blockDFloors, blockDOutline, blockDToSite, D_COLUMNS, D_LEVELS, D_PARAPET, D_SLAB } from '@/data/blockD';
 import { podiumFloors, podiumOutline, terraceOutline } from '@/data/podium';
@@ -14,7 +14,6 @@ import { bounds, offsetPolygon } from '@/lib/geometry';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
-import { ViewPhoto, type ViewShot } from './ViewPhoto';
 import { dressStreet } from './streetPhotos';
 import { Sun, type SunSettings } from './Sun';
 import { fixPeople, shiftWalkers, usePeopleMotion } from './people';
@@ -66,20 +65,6 @@ interface Props {
   /** Show the city round the site (default); off, the complex stands alone on its own streets. */
   surroundings?: boolean;
 }
-
-/** The opening view (HOME, looking at the towers' middle) rendered with the complex alone at the default sun,
- *  a little wider than any screen (34° high, 2.2 : 1), and repainted as a photograph by GPT Image 2.6 in
- *  Higgsfield with every edge kept (README, "Opening view as a photograph"). */
-const OVERVIEW_SHOT: ViewShot = {
-  url: '/views/street/overview-1.webp',
-  position: HOME.position.clone(),
-  quaternion: new Quaternion(-0.13192246101341898, -0.6946916325105427, -0.13192246101341898, 0.6946916325105428),
-  fov: 34,
-  aspect: 2.2,
-};
-
-/** The same view with the city round the site, repainted the same way. */
-const OVERVIEW_CITY_SHOT: ViewShot = { ...OVERVIEW_SHOT, url: '/views/street/overview-city-1.webp' };
 
 const MODEL_URL = '/models/complex.glb';
 /** Draco decoder for the compressed models, served from public/draco. */
@@ -1184,12 +1169,6 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
   useEffect(() => {
     if (buildingsIn) setStreetOn(true);
   }, [buildingsIn]);
-  // the photograph has the sun the page opens with (the sun panel sets it before the buildings are in); once the
-  // sun is moved, the 3D shows the light asked for
-  const openingSun = useRef<SunSettings | null>(null);
-  if (buildingsIn && !openingSun.current) openingSun.current = sun;
-  const o = openingSun.current;
-  const sunAsOpened = !!o && o.azimuth === sun.azimuth && o.elevation === sun.elevation && o.brightness === sun.brightness;
   const ready = useCallback(() => {
     setBuildingsIn(true);
     onReady?.();
@@ -1200,10 +1179,6 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
       <Sun sun={sun} overview={tour.kind === 'overview'} />
       <NightDriver />
       <CameraRig tour={tour} autoRotate={autoRotate} targetY={TOP / 2 - 6} />
-      {/* the opening view as a photograph, with or without the city, while nothing has moved: the default sun,
-          no floor pointed at; any turn, zoom or pointing hands back to the 3D (ViewPhoto.tsx) */}
-      <ViewPhoto shot={OVERVIEW_SHOT} show={tour.kind === 'overview' && !surroundings && !hovered && !zoomTo && sunAsOpened} />
-      <ViewPhoto shot={OVERVIEW_CITY_SHOT} show={tour.kind === 'overview' && surroundings && !hovered && !zoomTo && sunAsOpened} />
 
       {/* The buildings come first, so the view appears as soon as they are in; the street and the
           sky reflections (about 7 MB more) load right after, without holding it up. */}
