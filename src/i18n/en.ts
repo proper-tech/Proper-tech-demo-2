@@ -20,10 +20,25 @@ const en = {
   },
   story: {
     rail: 'Chapters',
-    location: { title: 'Location', line: 'Chingeltei district, in the centre of Ulaanbaatar, on the main road.', link: 'See it on the map' },
+    location: { title: 'Location', line: 'Chingeltei district, in the centre of Ulaanbaatar, on the main road.', link: 'Watch the location film' },
     towers: { title: 'Two towers', line: 'Blocks B and C, 16 storeys each, with homes from floor {min} up.', link: 'Choose your floor' },
     podium: { title: 'Podium and roof', line: 'Three storeys of shops and services under the towers, and a playground on the roof between them.', link: 'Explore the podium' },
     homes: { title: 'Your home', line: 'Three apartment types, every one with a balcony, and heated parking for the residents.', link: 'See the apartments' },
+  },
+  // the landmarks named beside the location film
+  location: {
+    square: 'Sükhbaatar Square',
+    embassy: 'Embassy of China',
+    roundabout: 'Bayanburd roundabout',
+  },
+  hook: {
+    eyebrow: 'Location',
+    heading: 'In the heart of the city, minutes from everything',
+    lead: 'From the whole of Ulaanbaatar down to the site, then the way to three landmarks close by.',
+    km: '{km} km',
+    watch: 'Watch full screen',
+    label: 'Location film: Ulaanbaatar, the site and the routes to three landmarks',
+    note: 'Distances by road. The towers are shown as designed.',
   },
   explore: {
     heading: 'Step inside',

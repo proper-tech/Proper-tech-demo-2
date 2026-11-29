@@ -22,10 +22,25 @@ const zh: Dict = {
   },
   story: {
     rail: '章节',
-    location: { title: '位置', line: '乌兰巴托市中心钦格尔泰区，临主干道。', link: '在地图上查看' },
+    location: { title: '位置', line: '乌兰巴托市中心钦格尔泰区，临主干道。', link: '观看区位影片' },
     towers: { title: '双塔', line: 'B座与C座，各16层，{min}层以上为住宅。', link: '选择楼层' },
     podium: { title: '裙楼与屋顶', line: '塔楼下方为三层商业服务，两座塔楼之间的屋顶设有游乐场。', link: '参观裙楼' },
     homes: { title: '您的家', line: '三种户型，每套均带阳台，并为住户提供室内停车位。', link: '查看户型' },
+  },
+  // the landmarks named beside the location film
+  location: {
+    square: '苏赫巴托广场',
+    embassy: '中国驻蒙古国大使馆',
+    roundabout: '巴彦布尔德环岛',
+  },
+  hook: {
+    eyebrow: '区位',
+    heading: '城市中心，距一切仅数分钟',
+    lead: '从乌兰巴托全景飞至项目用地，再看前往附近三处地标的路线。',
+    km: '{km} 公里',
+    watch: '全屏观看',
+    label: '区位影片：乌兰巴托、项目用地及前往三处地标的路线',
+    note: '距离为道路距离。楼栋按设计呈现。',
   },
   explore: {
     heading: '走进去看看',

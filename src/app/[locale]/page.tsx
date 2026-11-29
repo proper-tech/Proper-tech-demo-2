@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CallbackForm } from '@/components/CallbackForm';
 import { FloorPicker } from '@/components/FloorPicker';
 import { HoverClip } from '@/components/HoverClip';
+import { HookFilm } from '@/components/HookFilm';
 import { Motion } from '@/components/Motion';
 import { SitePlan } from '@/components/SitePlan';
 import { PlanGroup } from '@/components/Plan2D';
@@ -70,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // the site where that part of the complex can be looked at more closely
   const chapters = ['location', 'towers', 'podium', 'homes'] as const;
   const chapterLinks: Record<(typeof chapters)[number], string> = {
-    location: '#floors',
+    location: '#film',
     towers: '#floors',
     podium: `/${locale}/floors/A/4`,
     homes: '#layouts',
@@ -158,6 +159,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         ))}
       </section>
+
+      <HookFilm />
 
       <FloorPicker>
         <h2>{t.home.title}</h2>
