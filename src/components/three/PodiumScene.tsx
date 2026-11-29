@@ -39,8 +39,8 @@ interface Props {
   /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
    *  instead of the floor tiles, cores and furniture. */
   photo?: { src: string; rect: [number, number, number, number] };
-  /** Walking the roof court: its surroundings as the drone's photograph or the 3D city (default). */
-  surround?: 'photo' | 'render';
+  /** Walking the roof court: its surroundings as the drone's photograph, the 3D city (default) or none. */
+  surround?: 'photo' | 'render' | 'none';
   /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
   onReady?: () => void;
 }
@@ -477,6 +477,19 @@ function Skyline() {
  *  the overview keeps the page's plain background. */
 const SKY = '#DCE1E7';
 
+/** No surroundings: the complex alone under the same pale sky, with nothing round it. */
+function PlainSky() {
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    const before = scene.background;
+    scene.background = new Color(SKY);
+    return () => {
+      scene.background = before;
+    };
+  }, [scene]);
+  return null;
+}
+
 function CityRound({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
   const { scene: city } = useGLTF(CITY_URL, DRACO_URL);
   const scene = useThree((st) => st.scene);
@@ -723,7 +736,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
       )}
 
       {terrace && tour.kind !== 'overview' && (
-        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : <CityRound cu={cu} cv={cv} z0={floor.z0} />}</Suspense>
+        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : surround === 'render' ? <CityRound cu={cu} cv={cv} z0={floor.z0} /> : <PlainSky />}</Suspense>
       )}
       <Projector anchors={anchors} layer={layer} />
     </SafeCanvas>

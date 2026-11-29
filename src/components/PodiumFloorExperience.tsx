@@ -163,8 +163,9 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   // the roof playground (floor 4) has a 360° view you can walk through
   const walkable = !tower && !isD && pf.spaces.some((s) => s.type === 'playground');
   const walking = tour.kind === 'spot';
-  // walking the roof court: its surroundings as the drone's real photograph or as the 3D city
-  const [surround, setSurround] = useState<'photo' | 'render'>('render');
+  // walking the roof court: its surroundings as the drone's real photograph, as the 3D city, or none (the
+  // complex alone under a plain sky)
+  const [surround, setSurround] = useState<'photo' | 'render' | 'none'>('render');
   // a rendered 360° tour of the floor (public/tour/<id>/index.html), when there is one
   const photoTour = !tower && !isD ? PHOTO_TOURS[floor] : undefined;
   const photo = view === 'photo' && !!photoTour;
@@ -360,6 +361,9 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
             </button>
             <button type="button" aria-pressed={surround === 'render'} onClick={() => setSurround('render')}>
               {t.tour.surroundRender}
+            </button>
+            <button type="button" aria-pressed={surround === 'none'} onClick={() => setSurround('none')}>
+              {t.tour.surroundNone}
             </button>
           </div>
         )}

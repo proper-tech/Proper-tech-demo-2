@@ -253,6 +253,7 @@ const zh: Dict = {
   tour: {
     surroundPhoto: '实景照片',
     surroundRender: '3D 渲染',
+    surroundNone: '无周边',
     surround: '周边',
     label: '360° 游览',
     street: '360° 街景',

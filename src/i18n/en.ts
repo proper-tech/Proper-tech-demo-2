@@ -258,6 +258,7 @@ const en = {
   tour: {
     surroundPhoto: 'Real photo',
     surroundRender: '3D render',
+    surroundNone: 'No surroundings',
     surround: 'Surroundings',
     label: '360° tour',
     street: '360° street view',
