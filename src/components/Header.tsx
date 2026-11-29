@@ -5,10 +5,9 @@ import { usePathname } from 'next/navigation';
 import { localeNames, locales } from '@/i18n/config';
 import { useI18n } from '@/i18n/I18nProvider';
 
-// The name on the left; on the right the language switch, the one thing a buyer comes for ("Choose your
-// floor") and a menu with every section. On the home page it floats over the film (transparent until the
-// film's chapters have scrolled past, see Motion.tsx); elsewhere it is a solid sticky bar. The menu is a
-// <details>, so it works without JavaScript.
+// The name on the left and a menu on the right: every section, then the languages. On the home page it floats
+// over the film (transparent until the film has scrolled past, see Motion.tsx); elsewhere it is a solid sticky
+// bar. The menu is a <details>, so it works without JavaScript.
 export function Header() {
   const { locale, t } = useI18n();
   const pathname = usePathname();
@@ -24,18 +23,6 @@ export function Header() {
         {t.site.name}
       </Link>
       <div className="header-end">
-        <ul className="languages" aria-label={t.nav.language}>
-          {locales.map((l) => (
-            <li key={l}>
-              <Link href={`/${l}${rest}`} lang={l} hrefLang={l} aria-current={l === locale ? 'true' : undefined}>
-                {localeNames[l]}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Link className="pill pill-primary header-cta" href={`/${locale}#floors`}>
-          {t.hero.toFloors}
-        </Link>
         <details className="header-menu">
           <summary aria-label={t.nav.menu}>
             <span />
@@ -49,6 +36,16 @@ export function Header() {
             <Link href={`/${locale}#site`}>{t.home.siteHeading}</Link>
             <Link href={`/${locale}/info`}>{t.nav.info}</Link>
             <Link href={`/${locale}#contact`}>{t.nav.contact}</Link>
+            {/* the same page in another language */}
+            <ul className="languages" aria-label={t.nav.language}>
+              {locales.map((l) => (
+                <li key={l}>
+                  <Link href={`/${l}${rest}`} lang={l} hrefLang={l} aria-current={l === locale ? 'true' : undefined}>
+                    {localeNames[l]}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
         </details>
       </div>

@@ -13,6 +13,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  LoadingManager,
   Mesh,
   MeshStandardMaterial,
   RepeatWrapping,
@@ -80,7 +81,9 @@ let paveMaps: { color: Texture; normal: Texture } | null = null;
 function pave() {
   if (!paveMaps) {
     const load = (name: string) => {
-      const t = new TextureLoader().load(`/textures/pavement/floor-tiles-09-${name}.webp`);
+      // its own loading manager: this runs while the model renders (BuildingScene's useMemo), and a loader on
+      // three's default manager would update drei's loading bar (useProgress) mid-render, which React refuses
+      const t = new TextureLoader(new LoadingManager()).load(`/textures/pavement/floor-tiles-09-${name}.webp`);
       t.wrapS = t.wrapT = RepeatWrapping;
       t.anisotropy = 8;
       return t;
