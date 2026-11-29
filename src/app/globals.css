@@ -305,11 +305,22 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   }
 }
 
+/* Hidden on screen, still read out by screen readers and seen by search engines. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Home: floor picker */
 
 .picker {
+  /* the 3D building is the whole picker, the full width (the owner's request): floors are picked in it */
   display: grid;
-  grid-template-columns: minmax(20rem, 30rem) 1fr;
+  grid-template-columns: 1fr;
   align-items: start;
   min-height: calc(100dvh - var(--header));
 }
@@ -1747,7 +1758,7 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   .tower {
     position: relative;
     top: auto;
-    height: 70vh;
+    height: calc(100svh - var(--header));
   }
 
   .types {
