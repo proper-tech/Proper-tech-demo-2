@@ -29,6 +29,15 @@ Plans **C**, **A** and **B** are their mirror images, so their tours are made fr
 Only some stops, or another sample count: `render_all.bat 128` or
 `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b interior\F.blend -P interior\render_panos.py -- F 128 living,kitchen`.
 
+## Balcony deck (E, F and their mirrors B, A)
+
+The teak deck on the balcony was copied into `E.blend` and `F.blend` at plan D's size: on E it ran into the end walls
+and left a 0.19 m strip of oak floor along the side, on F a 0.27 m strip along the inner wall. Both scenes are fitted
+now (`tools/fit_balcony_deck.py`, the walls measured round each deck). The 3D model's top views (`public/plans/A`, `B`,
+`E`, `F.webp`) were mended to match; the published rendered tours (`public/tour/`) still show the old renders until E
+and F are rendered again (`render_all.bat`, then the tour rebuild in `tools/finalize.sh`). The photographic tours
+(`public/tour-hd/`) show an oak floor on the balcony and are not affected.
+
 ## Rebuild the scenes
 
 `tools/build_unit.py F|E <outdir>` (Blender's Python module `bpy`, needs the plan-D scene) rebuilds a scene;
