@@ -16,13 +16,14 @@ import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
 import { dressStreet } from './streetPhotos';
 import { Sun, type SunSettings } from './Sun';
-import { fixPeople, usePeopleMotion } from './people';
+import { fixPeople, shiftWalkers, usePeopleMotion } from './people';
 import { useTraffic } from './traffic';
 import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
 import { dressPodium } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
 import { CITY_URL } from './cityModel';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
@@ -111,6 +112,8 @@ function Model() {
     });
     // the podium's folded cladding and its roof court's surfaces (podiumDressing.ts)
     dressPodium(scene);
+    // the roof court's shrubs move in the wind and vary in colour (vegetation.ts)
+    dressVegetation(scene);
     // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
     const shopGlass = interiorGlass('shop');
     const officeGlass = interiorGlass('office');
@@ -239,6 +242,10 @@ const TREE_FIX: Record<string, [number, number, number]> = {
 function Environment({ alone = false }: { alone?: boolean }) {
   const { scene, animations } = useGLTF(ENV_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
+  useMemo(() => shiftWalkers(scene), [scene]);
+  // trees and shrubs in the wind, each its own green; lawns in clumps (vegetation.ts)
+  useMemo(() => dressVegetation(scene), [scene]);
+  useWind();
   // the complex alone: only the cars on the site's own stretch of street
   useTraffic(scene, alone ? 95 : null);
   // Compiled off-screen first (against the live scene's lights), then shown: adding it straight
