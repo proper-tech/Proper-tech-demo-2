@@ -6,7 +6,7 @@ import { Environment as Hdri, useGLTF, useProgress } from '@react-three/drei';
 import site from '@/data/site.json';
 import { Color, EquirectangularReflectionMapping, Fog, Mesh as ThreeMesh, Scene, NeutralToneMapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, MathUtils, Plane, Raycaster, Shape, Spherical, Vector3, type Group, type Material, type Object3D, type Mesh, MeshStandardMaterial, type PerspectiveCamera } from 'three';
 import { FLOOR_HEIGHT, FLOOR_MAX, FLOOR_MIN, PODIUM_HEIGHT, ROOF_LEVEL, coreFor, floorLevel, getFloor, towerPlate, towers, type FloorSummary } from '@/data/building';
-import { blockDFloors, blockDOutline, blockDToSite, D_PARAPET } from '@/data/blockD';
+import { blockDFloors, blockDOutline, blockDToSite, D_COLUMNS, D_LEVELS, D_PARAPET, D_SLAB } from '@/data/blockD';
 import { podiumFloors, podiumOutline, terraceOutline } from '@/data/podium';
 import { ROOF_FLOOR, TECH_HEIGHT, techBlock } from '@/data/roof';
 import type { BlockId, TowerId } from '@/data/types';
@@ -133,6 +133,22 @@ const PODIUM_HOLLOW = {
   hollow: { outline: podiumOutline, coresGround: podiumCores(1), coresUpper: podiumCores(2), columns: podiumColumns() },
 };
 
+/** Block D's real inside for its glass, as the podium's: the block's outline and columns on the site plan and
+ *  its closed rooms (stairs, lifts, toilets, stores, the office) as boxes, from data/blockD.ts. The shop, the
+ *  workshop and the parking decks are left open. */
+const D_OPEN = new Set(['parts', 'workshop', 'waiting', 'vestibule', 'pit', 'parking', 'ramp']);
+const dCores = (n: number) => (blockDFloors.find((f) => f.floor === n)?.spaces ?? []).filter((x) => !D_OPEN.has(x.type)).map((x) => box(x.outline.map(blockDToSite)));
+const D_HOLLOW = {
+  storeys: [D_LEVELS.L2, D_LEVELS.L3, D_LEVELS.roof, D_SLAB] as [number, number, number, number],
+  hollow: {
+    outline: blockDOutline.map(blockDToSite),
+    coresGround: dCores(1),
+    coresUpper: dCores(2),
+    // the columns standing free inside; those on the outline are in the walls
+    columns: D_COLUMNS.filter(([u, v]) => u > 0 && u < 18 && v > 0 && v < 30).map(blockDToSite),
+  },
+};
+
 function Model() {
   const { scene, animations } = useGLTF(MODEL_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
@@ -168,8 +184,9 @@ function Model() {
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
       if (mesh.material.name === 'Glass Shopfront' || mesh.material.name === 'Glass') mesh.material = officeGlass;
     });
-    // block D: its store on the ground floor, parking decks above (storeys from data/blockD.ts)
-    const dGlass = interiorGlass('shop', { storeys: [4.5, 7.8, 10.8, 0.3], shopType: 0, parking: true });
+    // block D the same: its own empty floors behind the glass (D_HOLLOW). The painted shop shelves drawn there
+    // before showed for a moment on the flight in, as a different room from the floor's 3D model that follows.
+    const dGlass = interiorGlass('office', D_HOLLOW);
     scene.getObjectByName('Annex')?.traverse((o) => {
       const mesh = o as Mesh;
       if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name === 'D Glass') mesh.material = dGlass;

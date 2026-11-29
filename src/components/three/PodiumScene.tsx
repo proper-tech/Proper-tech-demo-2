@@ -36,9 +36,6 @@ interface Props {
   onOpen: (space: PodiumSpace) => void;
   /** 360° view of the roof playground (floor 4 only): overview or an eye-level viewpoint. */
   tour?: Tour;
-  /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
-   *  instead of the floor tiles, cores and furniture. */
-  photo?: { src: string; rect: [number, number, number, number] };
   /** Walking the roof court: its surroundings as the drone's photograph, the 3D city (default) or none. */
   surround?: 'photo' | 'render' | 'none';
   /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
@@ -265,13 +262,16 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
   return <primitive object={garden} position={[-cu, -z0 + 0.03, cv]} />;
 }
 
-/** Floors with a furnished interior modelled in Blender (the scene of their 360° tour, exported by
- *  interior/tools/export_a1_web.py) and the spaces it draws: hall, supermarket and escalators. */
+/** Floors with an interior modelled in Blender (the scene of their 360° tour, exported by
+ *  interior/tools/export_a1_web.py, and export_podium_web.py for the empty halls above) and the spaces it
+ *  draws: hall, supermarket and escalators; on floors 2 and 3 the hall with its columns, glazing and escalators. */
 const INTERIORS: Partial<Record<number, { url: string; spaces: string[] }>> = {
   1: { url: '/models/interior/A1.glb', spaces: ['101', '102', 'escalators'] },
+  2: { url: '/models/interior/A2.glb', spaces: ['201', 'escalators'] },
+  3: { url: '/models/interior/A3.glb', spaces: ['120', 'escalators'] },
 };
 
-function Interior({ url, cu, cv, z0, onReady }: { url: string; cu: number; cv: number; z0: number; onReady: () => void }) {
+function Interior({ url, cu, cv, onReady }: { url: string; cu: number; cv: number; onReady: () => void }) {
   const { scene } = useGLTF(url, DRACO_URL);
   useMemo(() => {
     // the floor tiles underneath keep the hover and the click
@@ -280,8 +280,8 @@ function Interior({ url, cu, cv, z0, onReady }: { url: string; cu: number; cv: n
     });
   }, [scene]);
   useEffect(onReady, [onReady]);
-  // site plan (Blender x = u, y = v) -> this floor's frame
-  return <primitive object={scene} position={[-cu, -z0, cv]} />;
+  // site plan (Blender x = u, y = v) -> this floor's frame; every model has its own floor at height 0
+  return <primitive object={scene} position={[-cu, 0, cv]} />;
 }
 
 /** Simple playground furniture on the roof (floor 4), shown while the detailed model loads. */
@@ -371,20 +371,6 @@ function CoreMesh({ space, r, hovered, onHover, onOpen, children }: { space: Pod
         </mesh>
       )}
     </group>
-  );
-}
-
-/** The rendered top view lying on the slab, site plan -> this floor's frame. */
-function PhotoFloor({ src, rect, cu, cv }: { src: string; rect: [number, number, number, number]; cu: number; cv: number }) {
-  const map = useLoader(TextureLoader, src);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  const [u0, v0, u1, v1] = rect;
-  return (
-    <mesh position={[(u0 + u1) / 2 - cu, 0.012, -((v0 + v1) / 2 - cv)]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
-      <planeGeometry args={[u1 - u0, v1 - v0]} />
-      <meshBasicMaterial map={map} alphaTest={0.5} toneMapped={false} />
-    </mesh>
   );
 }
 
@@ -537,7 +523,7 @@ function Drawn({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-/** An invisible box that keeps the pointer for a core drawn by the top view or the interior model. */
+/** An invisible box that keeps the pointer for a core drawn by the interior model. */
 function PointerBox({ r }: { r: Rect }) {
   return (
     <mesh position={[r.x + r.w / 2, 1.2, r.z + r.d / 2]}>
@@ -547,7 +533,7 @@ function PointerBox({ r }: { r: Rect }) {
   );
 }
 
-export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo, onReady, surround = 'render' }: Props) {
+export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, onReady, surround = 'render' }: Props) {
   const b = bounds(floor.outline);
   const cu = (b.u0 + b.u1) / 2;
   const cv = (b.v0 + b.v1) / 2;
@@ -563,7 +549,6 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
   const terrace = floor.spaces.find((s) => s.type === 'playground');
   const planting = useMemo(() => (terrace ? offsetPolygon(terrace.outline, -1.6) : null), [terrace]);
   const isRoof = floor.spaces.some((s) => s.type === 'roof');
-  const usePhoto = !!photo && !isRoof && !terrace;
   const interior = !isRoof && !terrace ? INTERIORS[floor.floor] : undefined;
   const [interiorReady, setInteriorReady] = useState(false);
   const ready = useCallback(() => setInteriorReady(true), []);
@@ -643,7 +628,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           // up to ground level: the top of this storey
           <RampMesh key={s.id} space={s} r={rectOf(s.outline)} rise={floor.z1 - floor.z0} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} />
         ) : (
-          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={usePhoto || modelled.has(s.id) || (!!terrace && s.type === 'tower')} />
+          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={modelled.has(s.id) || (!!terrace && s.type === 'tower')} />
         ),
       )}
       {/* parking spaces: white lines painted on the car park floor */}
@@ -654,35 +639,30 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
         ))}
       {cores.stairs.map(({ space, spec }) => (
         <CoreMesh key={space.id} space={space} r={spec.r} hovered={hovered === space.id} onHover={onHover} onOpen={onOpen}>
-          {usePhoto ? <PointerBox r={spec.r} /> : <Stairs {...spec} wallH={CUT} />}
+          <Stairs {...spec} wallH={CUT} />
         </CoreMesh>
       ))}
       {floor.spaces
         .filter((s) => s.type === 'lifts')
         .map((s) => (
           <CoreMesh key={s.id} space={s} r={rectOf(s.outline)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen}>
-            {usePhoto ? <PointerBox r={rectOf(s.outline)} /> : <Lifts r={rectOf(s.outline)} doors={s.doors} wallH={CUT} />}
+            <Lifts r={rectOf(s.outline)} doors={s.doors} wallH={CUT} />
           </CoreMesh>
         ))}
       {cores.own && (
         <CoreMesh space={cores.own} r={rectOf(cores.own.outline)} hovered={hovered === cores.own.id} onHover={onHover} onOpen={onOpen}>
-          {usePhoto || modelled.has(cores.own.id) ? (
-            // drawn by the top view or the interior model: an invisible box keeps the pointer
+          {modelled.has(cores.own.id) ? (
+            // drawn by the interior model: an invisible box keeps the pointer
             <PointerBox r={rectOf(cores.own.outline)} />
           ) : (
             cores.runs.map((run, i) => <Escalators key={i} run={run} cut={CUT} />)
           )}
         </CoreMesh>
       )}
-      {!usePhoto && <Furniture items={modelled.size ? furniture.filter((f) => !inModelled(f.x, f.z)) : furniture} finish={defaultFinish} />}
-      {usePhoto && (
-        <Suspense fallback={null}>
-          <PhotoFloor src={photo!.src} rect={photo!.rect} cu={cu} cv={cv} />
-        </Suspense>
-      )}
+      <Furniture items={modelled.size ? furniture.filter((f) => !inModelled(f.x, f.z)) : furniture} finish={defaultFinish} />
       {interior && (
         <Suspense fallback={null}>
-          <Interior url={interior.url} cu={cu} cv={cv} z0={floor.z0} onReady={ready} />
+          <Interior url={interior.url} cu={cu} cv={cv} onReady={ready} />
         </Suspense>
       )}
 

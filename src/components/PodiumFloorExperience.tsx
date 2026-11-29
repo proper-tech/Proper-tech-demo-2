@@ -157,6 +157,9 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   // floors rendered in Blender (block D, podium floor 2): a 360° tour of photos and the top view
   const pano = isD ? blockDTours[floor] : !tower ? podiumTours[floor] : undefined;
   const dTour = !!pano && view === 'walk';
+  // The 2D plan is drawn over the rendered top view only in block D, where that picture shows the furniture.
+  // Block A's halls are empty, and their top view is one flat grey that hid the plan's rooms and colours.
+  const planPhoto = isD ? pano?.top : undefined;
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });
   const pf = tower ? getRoofFloor(tower) : isD ? getBlockDFloor(floor)! : getPodiumFloor(floor)!;
   const lower = isD ? getBlockDFloor(floor - 1) : undefined;
@@ -263,7 +266,6 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
               onOpen={(s) => !walking && open(s)}
               tour={walkable ? tour : undefined}
               surround={surround}
-              photo={pano?.top}
               onReady={() => setDrawn(true)}
             />
           )}
@@ -282,15 +284,15 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
         </div>
         {view === '2d' && (
           <div className="floor-plan">
-            <svg className={pano ? 'plan-svg has-photo' : 'plan-svg'} viewBox={`${b.u0 - 2} ${-b.v1 - 2} ${b.u1 - b.u0 + 4} ${b.v1 - b.v0 + 4}`} role="img">
+            <svg className={planPhoto ? 'plan-svg has-photo' : 'plan-svg'} viewBox={`${b.u0 - 2} ${-b.v1 - 2} ${b.u1 - b.u0 + 4} ${b.v1 - b.v0 + 4}`} role="img">
               <path className="podium-slab" d={path(pf.outline)} />
-              {pano && (
+              {planPhoto && (
                 <image
-                  href={pano.top.src}
-                  x={pano.top.rect[0]}
-                  y={-pano.top.rect[3]}
-                  width={pano.top.rect[2] - pano.top.rect[0]}
-                  height={pano.top.rect[3] - pano.top.rect[1]}
+                  href={planPhoto.src}
+                  x={planPhoto.rect[0]}
+                  y={-planPhoto.rect[3]}
+                  width={planPhoto.rect[2] - planPhoto.rect[0]}
+                  height={planPhoto.rect[3] - planPhoto.rect[1]}
                   preserveAspectRatio="none"
                 />
               )}

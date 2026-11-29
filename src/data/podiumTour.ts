@@ -11,6 +11,8 @@ const spot = (at: [number, number]): [number, number, number] => [at[0], at[1], 
 /** Stops and the ways on from each; a ring shows on the floor at the stop it leads to. */
 const tour = (base: string, top: [number, number, number, number], stops: PanoStop[], links: Record<string, string[]>): PanoTourData => ({
   base,
+  // The panoramas were repainted as photographs on 2026-11-29 (interior/README.md); see `rev` in blockDTour.ts.
+  rev: '3',
   eye: 1.55,
   top: { src: `${base}/top.webp`, rect: top },
   stops,

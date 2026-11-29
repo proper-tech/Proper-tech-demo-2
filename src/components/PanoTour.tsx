@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-  BackSide,
   LinearFilter,
   MathUtils,
   SRGBColorSpace,

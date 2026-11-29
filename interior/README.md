@@ -61,7 +61,10 @@ site's car; `D<floor>_cams.json` holds each floor's tour stops (block metres: x 
    Хурдан болгох бол эхлээд `set SAMPLES=64` гэж бичнэ (cmd), PowerShell-д `$env:SAMPLES=64`.
 2. Сайтад тавина: `python3 -I interior/tools/publish_blockd.py . <давхар>` → `public/tour-d/<давхар>`.
 
-**The published block D panoramas are repainted (2026-11-29).** All 22 pictures in `public/tour-d/{0,1,2,3}/` are the
+**The published block D and block A panoramas are repainted (2026-11-29).** Block A's 12 pictures in
+`public/tour-a/{2,3}/` were made the same way as block D's (what shows through the glass there is the render's
+model of the complex, kept in place and repainted). Raise `rev` in `src/data/blockDTour.ts` / `podiumTour.ts`
+whenever these pictures change, or browsers keep the cached ones for a day. All 22 pictures in `public/tour-d/{0,1,2,3}/` are the
 renders repainted as photographs by Magnific's image model (auto mode, 2:1, 4K, 205 credits each), asked to keep
 every edge where it is and change only materials and light; each result was checked against its render, resized
 to 4096 × 2048, and its 360° join eased over 24 px. What shows through floor 1's glass and the car parks' strip
@@ -99,6 +102,25 @@ The hall, escalators and supermarket of the podium's ground floor, for the 360°
    (about 4 minutes each on an Apple M-series GPU). The top view (`renders/A1/topdown.jpg`) is an
    orthographic render from camera `TopCam`, clipped at 2.9 m.
 5. `python3 -I interior/tools/make_tour_a1.py` writes `public/tour/A1/index.html` from the plan-D tour's viewer.
+6. The published tour shows each stop as a photograph: `interior/hd/A1/<stop>.jpg` (not in git) is the render
+   repainted by Magnific's image model on 2026-11-29, as block D's were (below). `python3 -I
+   interior/tools/hd_a1.py .` swaps them into `public/tour/A1/`; run it again after republishing the tour.
+   `make_tour_a1.py` uses them too where they exist.
+
+### Blocks A and D: the real surroundings in the windows, and block A's 3D floor models
+
+- **Windows.** Behind the facade glass of all 17 block A views, and of block D's floors 1-3 (its basement has no
+  windows), is the drone's photograph, not the 3D city:
+  `blender -b interior/A2.blend -P interior/tools/podium_window_masks.py -- A2` (A1, A3, D1, D2, D3) renders each
+  stop's outside-glass mask into `interior/hd/<scene>/mask/`, and `tools/outside_glass.py` puts `public/views/4k/B-04.jpg`
+  there, turned to true north. `python3 -I interior/tools/podium_outside.py .` publishes block A's floors 2 and 3
+  and block D's 1-3 (`public/tour-a/`, `public/tour-d/`, from `interior/hd/A2`, `A3`, `D1`-`D3`: the repainted
+  pictures without the view), `hd_a1.py` block A's floor 1. The sphere was taken beside block B at about
+  4th-floor height, the lowest there is: the podium's halls see the same streets from lower down. A drone sphere
+  at each podium floor's height (about 2, 6 and 10 m, beside block A) would be the true view.
+- **3D floor view.** `blender -b interior/A2.blend -P interior/tools/export_podium_web.py -- 2` (A3, 3) writes
+  `public/models/interior/A<n>.glb`: the hall cut open, with its columns, glazing and escalators
+  (`INTERIORS` in `src/components/three/PodiumScene.tsx`).
 
 ## Photographic upgrade of plans D, F, E (daylight, textures, props) — Монгол заавар
 
