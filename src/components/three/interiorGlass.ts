@@ -43,6 +43,7 @@ uniform float uTime;
 uniform vec2 uFocus;
 uniform vec4 uStorey;
 uniform float uShopType;
+uniform float uGroundShop;
 uniform float uParking;
 uniform vec3 uFarColor;
 uniform vec3 uFar;
@@ -258,7 +259,8 @@ vec3 interiorColor(vec3 P, vec3 d, vec3 N) {
   else if (y < uStorey.y) { return vec3(0.03); }
   else { lv0 = uStorey.y; lv1 = uStorey.z - sl; fi = 2.0; }
   float h = lv1 - lv0;
-  bool shop = fi < 0.5; // the ground floor is shops whichever glass it is seen through
+  // the ground floor is shops whichever glass it is seen through, unless asked for offices there too
+  bool shop = fi < 0.5 && uGroundShop > 0.5;
 
   bool alongX = abs(N.x) > abs(N.z);
   float s = alongX ? -sign(N.x) : -sign(N.z);
@@ -437,9 +439,10 @@ export function nightFactor(elevation: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** Options for buildings other than the podium: its storeys (floors 2 and 3, roof, slab), a fixed
- *  ground-floor shop type (0 shop, 1 cafe, 2 boutique, 3 lobby) and parking decks upstairs. */
-export type InteriorOptions = { storeys?: [number, number, number, number]; shopType?: number; parking?: boolean };
+/** Options: the storeys (floors 2 and 3, roof, slab) for buildings other than the podium, a fixed
+ *  ground-floor shop type (0 shop, 1 cafe, 2 boutique, 3 lobby), parking decks upstairs, and groundShops:
+ *  false for offices on the ground floor as well (the podium, whose painted shops looked fake). */
+export type InteriorOptions = { storeys?: [number, number, number, number]; shopType?: number; parking?: boolean; groundShops?: boolean };
 
 export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
   const look = LOOKS[kind];
@@ -454,6 +457,7 @@ export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
     shader.uniforms.uFocus = interiorFocus;
     shader.uniforms.uStorey = { value: new Vector4(...(opts.storeys ?? [4.7, 8.3, 11.9, 0.6])) };
     shader.uniforms.uShopType = { value: opts.shopType ?? -1 };
+    shader.uniforms.uGroundShop = { value: opts.groundShops === false ? 0 : 1 };
     shader.uniforms.uParking = { value: opts.parking ? 1 : 0 };
     shader.uniforms.uReflBoost = { value: look.refl };
     shader.uniforms.uTint = { value: look.tint };
