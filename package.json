@@ -6,19 +6,17 @@
     "node": "22.x"
   },
   "scripts": {
-    "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/view-variants.mjs",
+    "predev": "node scripts/view-variants.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/view-variants.mjs",
+    "prebuild": "node scripts/view-variants.mjs",
     "build": "next build",
-    "start": "next start",
-    "postinstall": "node scripts/copy-maplibre-worker.mjs"
+    "start": "next start"
   },
   "dependencies": {
     "@fontsource-variable/geologica": "^5.3.0",
     "@fontsource-variable/golos-text": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "maplibre-gl": "^6.19.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

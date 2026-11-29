@@ -23,6 +23,21 @@ const zh: Dict = {
     play: '播放视频',
     visual: '效果示意',
   },
+  // the landmarks named beside the location film
+  location: {
+    square: '苏赫巴托广场',
+    embassy: '中国驻蒙古国大使馆',
+    roundabout: '巴彦布尔德环岛',
+  },
+  hook: {
+    eyebrow: '区位',
+    heading: '城市中心，距一切仅数分钟',
+    lead: '从乌兰巴托全景飞至项目用地，再看前往附近三处地标的路线。',
+    km: '{km} 公里',
+    watch: '全屏观看',
+    label: '区位影片：乌兰巴托、项目用地及前往三处地标的路线',
+    note: '距离为道路距离。楼栋按设计呈现。',
+  },
   explore: {
     heading: '走进去看看',
     lead: '在3D和360°中查看公寓、真实窗外景观、商业楼层和屋顶游乐场。',
@@ -255,6 +270,8 @@ const zh: Dict = {
   home: {
     details: '楼栋详情',
     detailsClose: '收起详情',
+    siteOnly: '仅看项目',
+    withCity: '显示周边',
     projectFull: 'Sebotse 商业与住宅综合体',
     address: '乌兰巴托市青格尔泰区第6分区',
     sheetProject: '项目',

@@ -4535,6 +4535,130 @@ html.js-motion .fx.rv.is-in {
   overflow: hidden;
 }
 
+/* ==== The hook: the location film, first after the hero story (HookFilm.tsx) ====
+   On a phone the upright film fills the width with the words under it; on a bigger screen the wide film runs
+   across the top of the section and the words sit under it in two columns. */
+.hook {
+  padding: 2rem clamp(1rem, 4vw, 3rem) clamp(3rem, 6vw, 6rem);
+  background: var(--ink);
+  color: #fff;
+}
+
+.hook-frame {
+  /* as wide as the section allows, but never taller than the screen under the header */
+  width: min(100%, 1600px, (100svh - var(--header) - 4rem) * 16 / 9);
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0b1424;
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.hook-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hook-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  max-width: 1600px;
+  margin: clamp(2rem, 4vw, 3.5rem) auto 0;
+}
+
+.hook-eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--amber);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hook-text h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.hook-text .lead,
+.hook-text .note {
+  color: rgb(255 255 255 / 0.72);
+}
+
+.hook-places {
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: place;
+}
+
+.hook-places li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  counter-increment: place;
+  font-size: 1.0625rem;
+}
+
+/* the numbers match the markers at the end of the film */
+.hook-places li::before {
+  content: counter(place);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #28aabe;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.hook-places strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.hook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.hook-actions .pill {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+}
+
+@media (max-width: 52rem) {
+  .hook {
+    padding: 0 0 clamp(3rem, 8vw, 4rem);
+  }
+
+  .hook-frame {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 0;
+  }
+
+  .hook-text {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    padding-inline: clamp(1rem, 5vw, 2rem);
+  }
+}
+
 /* The finder over the lift panel (FloorPicker): bedrooms and sunlight, as chips on the dark column. A floor
    with none that match stays a button, only faded, so it can still be opened. */
 .finder {
@@ -5396,11 +5520,18 @@ html.js-motion .fx.rv.is-in {
 }
 
 /* ==== Floor picker: the details panel over the 3D view ==== */
-.picker-toggle {
+.picker-tools {
   position: absolute;
   top: 1rem;
   left: calc(clamp(1rem, 3vw, 2.5rem) + 3.25rem); /* beside the full-screen button */
   z-index: 31;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: calc(100% - 6rem);
+}
+
+.picker-toggle {
   height: 2.5rem;
   padding: 0 1.1rem;
   border: 0;
@@ -5411,6 +5542,18 @@ html.js-motion .fx.rv.is-in {
   font-weight: 600;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
   cursor: pointer;
+}
+
+.picker-toggle.is-light {
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+}
+
+.picker-toggle.is-light[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
 }
 
 .picker-toggle.is-open {

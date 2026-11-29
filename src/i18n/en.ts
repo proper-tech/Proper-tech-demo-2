@@ -21,6 +21,21 @@ const en = {
     play: 'Play the film',
     visual: 'Visualisation',
   },
+  // the landmarks named beside the location film
+  location: {
+    square: 'Sükhbaatar Square',
+    embassy: 'Embassy of China',
+    roundabout: 'Bayanburd roundabout',
+  },
+  hook: {
+    eyebrow: 'Location',
+    heading: 'In the heart of the city, minutes from everything',
+    lead: 'From the whole of Ulaanbaatar down to the site, then the way to three landmarks close by.',
+    km: '{km} km',
+    watch: 'Watch full screen',
+    label: 'Location film: Ulaanbaatar, the site and the routes to three landmarks',
+    note: 'Distances by road. The towers are shown as designed.',
+  },
   explore: {
     heading: 'Step inside',
     lead: 'An apartment, the real view from its windows, the shopping floor and the roof playground, in 3D and 360°.',
@@ -260,6 +275,8 @@ const en = {
   home: {
     details: 'Building details',
     detailsClose: 'Hide details',
+    siteOnly: 'Sebotse only',
+    withCity: 'With surroundings',
     projectFull: 'Sebotse service and residential complex',
     address: 'Ulaanbaatar, Chingeltei district, 6th khoroo',
     sheetProject: 'Project',

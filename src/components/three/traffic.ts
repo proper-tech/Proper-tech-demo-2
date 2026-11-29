@@ -136,7 +136,9 @@ function place(car: Object3D, { pts, at, length }: Route, s: number) {
  *    street, right onto the main road and away east.
  * Each starts again from its far end, out of sight. The parked cars (Env_Car_*) stay parked.
  */
-export function useTraffic(root: Object3D) {
+/** `reach`: with the city hidden (the complex alone), cars further than this from the site's centre are
+ *  hidden too, rather than driving over empty ground; null shows them all. */
+export function useTraffic(root: Object3D, reach: number | null = null) {
   const cars = useMemo(() => {
     const lane = (name: string) => {
       const o = root.getObjectByName(name);
@@ -195,6 +197,9 @@ export function useTraffic(root: Object3D) {
 
   useFrame(({ clock }) => {
     const s = clock.elapsedTime * SPEED;
-    for (const c of cars) place(c.o, c.r, c.s0 + s);
+    for (const c of cars) {
+      place(c.o, c.r, c.s0 + s);
+      c.o.visible = reach === null || Math.hypot(c.o.position.x, c.o.position.z) < reach;
+    }
   });
 }
