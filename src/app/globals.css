@@ -3193,14 +3193,12 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   }
 }
 
-/* the band between the hero film and the 3D building: the picker's heading on the left, three figures on the
-   right, on the page's light ground so the dark film ends clearly before the model begins */
+/* the band between the hero film and the 3D building: the picker's heading, then the complex in three figures,
+   each a label on a dark rule over a huge outline numeral that runs off the band's lower edge, like the towers'
+   tops rising out of it into the 3D model below. On the page's white so the dark film ends clearly. */
 .lead-in {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(2rem, 5vw, 5rem);
-  padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1rem, 6vw, 6rem);
+  padding: clamp(3rem, 7vw, 5.5rem) clamp(1rem, 6vw, 6rem) 0;
+  overflow: hidden;
   background: var(--paper);
   color: var(--ink);
 }
@@ -3215,40 +3213,37 @@ html[data-scrolled] .site-header.is-over .brand-logo {
 .lead-in-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1rem, 3vw, 2rem);
-  margin: 0;
+  gap: clamp(0.75rem, 3vw, 2.5rem);
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
 }
 
-/* the number first, its label under it, so the numbers line up however many lines a label takes */
+/* label at the top, numeral at the bottom: the numerals stay on one line however many lines a label takes */
 .lead-in-stats > div {
   display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.lead-in-stats dd {
-  order: -1;
-  margin: 0;
-  font-family: var(--display);
-  font-size: clamp(2.25rem, 5vw, 4rem);
-  font-weight: 200;
-  font-variant-numeric: tabular-nums;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
 }
 
 .lead-in-stats dt {
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--ink);
   color: var(--stone);
   font-size: 0.875rem;
 }
 
-@media (max-width: 52rem) {
-  .lead-in {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
+/* the numeral, outlined and cut off by the band's edge: only its upper two thirds show */
+.lead-in-stats dd {
+  height: 0.7em;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: clamp(3rem, 12.5vw, 13rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--stone);
 }
 
 /* the floor picker: its side column is a dark panel beside the 3D building */
