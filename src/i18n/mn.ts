@@ -260,6 +260,7 @@ const mn: Dict = {
   tour: {
     surroundPhoto: 'Бодит зураг',
     surroundRender: '3D рендер',
+    surroundNone: 'Орчингүй',
     surround: 'Эргэн тойрон',
     label: '360° аялал',
     street: '360° гудамжны харагдац',
