@@ -122,8 +122,11 @@ The hall, escalators and supermarket of the podium's ground floor, for the 360°
 
 ### Blocks A and D: the real surroundings in the windows, and block A's 3D floor models
 
-- **Windows.** Behind the facade glass of all 17 block A views, and of block D's floors 1-3 (its basement has no
-  windows), is the drone's photograph, not the 3D city:
+- **Windows.** Behind the facade glass of all 17 block A views is the drone's photograph, not the 3D city. Block D's
+  floors 1-3 (its basement has no windows) have frosted glass instead, so nothing outside shows (the owner's request,
+  2026-11-29; `outside_glass.frosted`). The published block D pictures are frosted from the ones with the drone's
+  view (commit d82a946) by `python3 -I interior/tools/frost_blockd.py`, along the masks that `render_d_masks.bat`
+  renders into `interior/hd/D1`-`D3/mask/` (not in git; a few seconds a stop). The steps for the view:
   `blender -b interior/A2.blend -P interior/tools/podium_window_masks.py -- A2` (A1, A3, D1, D2, D3) renders each
   stop's outside-glass mask into `interior/hd/<scene>/mask/`, and `tools/outside_glass.py` puts `public/views/4k/B-04.jpg`
   there, turned to true north. `python3 -I interior/tools/podium_outside.py .` publishes block A's floors 2 and 3

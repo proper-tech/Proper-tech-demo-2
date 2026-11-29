@@ -41,8 +41,9 @@ export interface PanoTourData {
   rev?: string;
 }
 
-/** Block D's panoramas were repainted as photographs on 2026-11-29 (interior/README.md). */
-const D_REV = '3';
+/** Block D's panoramas were repainted as photographs on 2026-11-29, and their glass frosted the same day
+ *  (interior/README.md). */
+const D_REV = '6';
 
 const door = (u: number, v: number): [number, number, number] => [u, v, 1.1];
 const spot = (u: number, v: number): [number, number, number] => [u, v, 0.15];

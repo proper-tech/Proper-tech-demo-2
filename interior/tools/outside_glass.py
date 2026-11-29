@@ -31,3 +31,17 @@ def behind_glass(root, picture, mask_path, turn=0.0):
     m = Image.open(mask_path).convert('L').resize(picture.size, Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
     k = (np.asarray(m).astype(np.float32) / 255 * (1 - KEEP))[..., None]
     return Image.fromarray((p * (1 - k) + outside(root, picture.size, turn) * k).clip(0, 255).astype(np.uint8))
+
+# Block D's glass shows no view (the owner's request, 2026-11-29): frosted panes, a soft light grey with a trace of the
+# room's own light, so nothing outside can be made out.
+FROST = np.array([238, 240, 243], np.float32)
+
+def frosted(picture, mask_path):
+    """picture (PIL, 2:1) with frosted glass wherever mask_path is white; unchanged if there is no mask."""
+    if not os.path.exists(mask_path): return picture
+    p = np.asarray(picture.convert('RGB')).astype(np.float32)
+    m = Image.open(mask_path).convert('L').resize(picture.size, Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+    k = (np.asarray(m).astype(np.float32) / 255)[..., None]
+    soft = np.asarray(picture.convert('RGB').filter(ImageFilter.GaussianBlur(150))).astype(np.float32)
+    glass = 0.06 * soft + 0.94 * FROST + np.random.default_rng(0).normal(0, 1.2, k.shape).astype(np.float32)
+    return Image.fromarray((p * (1 - k) + glass * k).clip(0, 255).astype(np.uint8))
