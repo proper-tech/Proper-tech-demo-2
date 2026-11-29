@@ -76,9 +76,9 @@ button {
   font-size: 0.875rem;
 }
 
-/* Header: the name on the left; languages, "Choose your floor" and a menu on the right. On the home page
-   (.is-over) it floats over the film; with the motion layer it stays fixed and turns solid once the film's
-   chapters have scrolled past (html[data-scrolled], Motion.tsx); without it it scrolls away with the page. */
+/* Header: the name on the left and a menu (sections, then languages) on the right. On the home page
+   (.is-over) it floats over the film; with the motion layer it stays fixed and turns solid once the film
+   has scrolled past (html[data-scrolled], Motion.tsx); without it it scrolls away with the page. */
 
 .site-header {
   position: sticky;
@@ -147,59 +147,7 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   gap: 0.75rem;
 }
 
-.languages {
-  display: flex;
-  list-style: none;
-  margin: 0;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.site-header.is-over .languages {
-  border-color: rgb(255 255 255 / 0.35);
-  background: rgb(255 255 255 / 0.1);
-  color: inherit;
-}
-
-html[data-scrolled] .site-header.is-over .languages {
-  border-color: var(--line);
-  background: var(--paper);
-}
-
-.languages a {
-  display: block;
-  padding: 0.2rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.languages a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.site-header.is-over .languages a[aria-current] {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-html[data-scrolled] .site-header.is-over .languages a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.header-cta {
-  min-height: 38px;
-  padding: 0 1rem;
-  font-size: 0.875rem;
-}
-
-/* the menu: every section of the home page */
+/* the menu: every section of the home page, and the languages at the bottom */
 .header-menu {
   position: relative;
 }
@@ -284,24 +232,33 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   background: var(--board);
 }
 
-/* phones: the button gives way to the menu and the language switch tightens up (".header-end" so this
-   wins over .pill further down) */
+/* the languages: a row of three under the sections, the current one filled */
+.header-sheet .languages {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.35rem 0.2rem;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.header-sheet .languages a {
+  display: block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.header-sheet .languages a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 @media (max-width: 40rem) {
-  .header-end .header-cta {
-    display: none;
-  }
-
-  .header-end {
-    gap: 0.5rem;
-  }
-
   .brand-logo {
     width: 34px;
     height: 34px;
-  }
-
-  .languages a {
-    padding: 0.2rem 0.5rem;
   }
 }
 
@@ -3066,7 +3023,7 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   }
 }
 
-/* ==== Home: the film in chapters (story), photo cards, bands, pill buttons ==== */
+/* ==== Home: the hero film (story), photo cards, bands, pill buttons ==== */
 
 /* pill buttons */
 .actions {
@@ -3104,39 +3061,34 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   background: #f5c24f;
 }
 
-/* the story: the film is pinned (sticky) while the intro and the four chapters, one screen each, scroll
-   over it. The intro is pulled up over the film by a negative margin (on the film itself, the margin would
-   let it stay pinned a screen past the end of the story, over the next section); the film lets go as the
-   last chapter scrolls out. */
+/* the hero: the film fills the first screen, the name in its clean lower left (the film keeps the towers to
+   the centre and right), and the film's note and pause button in the lower right */
 .story {
   position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
   background: var(--ink);
   color: var(--paper);
 }
 
 .story-stage {
-  position: sticky;
-  top: 0;
-  z-index: 0;
-  height: 100svh;
-  overflow: hidden;
-  background: var(--ink);
+  position: absolute;
+  inset: 0;
 }
 
-.story-film {
+.story-film,
+.story-still {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* the loop's still, over the loop until it plays (Motion.tsx adds .is-playing), then faded out */
+/* the still covers the film until it plays (Motion.tsx adds .is-playing), then fades out */
 .story-still {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   transition: opacity 0.6s ease;
 }
 
@@ -3144,38 +3096,32 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   opacity: 0;
 }
 
+/* darker under the header and the name, so both read over any shot */
 .story-stage::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, rgb(10 20 38 / 0.1) 0%, rgb(10 20 38 / 0.5) 100%),
-    linear-gradient(to bottom, rgb(10 20 38 / 0.45), transparent 22%, transparent 65%, rgb(10 20 38 / 0.7));
-}
-
-.story-chapter {
-  position: relative;
-  z-index: 1;
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 6rem clamp(1rem, 3vw, 2.5rem);
-  text-align: center;
-  /* a screen-high box over the pinned film: clicks go through it to the rail, all but on its own content */
-  pointer-events: none;
-}
-
-.story-chapter > * {
-  pointer-events: auto;
+    linear-gradient(to bottom, rgb(10 20 38 / 0.5), transparent 20%),
+    radial-gradient(ellipse 80% 70% at 0% 100%, rgb(10 20 38 / 0.82), rgb(10 20 38 / 0.35) 55%, transparent 80%);
 }
 
 .story-intro {
-  margin-top: -100svh;
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
   align-content: end;
+  justify-items: start;
   gap: 1rem;
-  padding-bottom: clamp(2.5rem, 7vh, 4.5rem);
+  padding: 6rem clamp(1rem, 6vw, 6rem) clamp(2.5rem, 9vh, 5.5rem);
   text-shadow: 0 2px 22px rgb(0 0 0 / 0.35);
+}
+
+.story-intro .actions {
+  justify-content: start;
+  margin-top: 0.5rem;
 }
 
 .story-kicker {
@@ -3190,255 +3136,119 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
 }
 
 .story-lead {
-  max-width: 36rem;
+  max-width: 32rem;
   font-size: clamp(1.05rem, 0.4vw + 1rem, 1.3rem);
   color: #e3e9f1;
 }
 
-/* each chapter: a frosted card in the middle of the film, for what the film is showing at that
-   moment: a short amber line, the title, one line */
-.chapter-caption {
+.story-controls {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: clamp(1.5rem, 5vh, 3rem);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.story-toggle {
   display: grid;
-  justify-items: center;
-  gap: 0.9rem;
-  max-width: 44rem;
-  padding: clamp(1.75rem, 4vw, 3rem);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 28px;
-  background: rgb(14 26 46 / 0.55);
-  backdrop-filter: blur(14px) saturate(1.2);
-  text-align: center;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+  background: #101d33;
+  color: #fff;
+  transition: border-color 200ms;
 }
 
-.chapter-caption::before {
-  content: '';
-  width: 3.5rem;
-  height: 3px;
-  background: var(--amber);
+.story-toggle:hover {
+  border-color: #fff;
 }
 
-.chapter-caption h2 {
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  line-height: 0.95;
+/* pause: two bars; play: a triangle */
+.story-toggle span {
+  width: 10px;
+  height: 12px;
+  border-inline: 3px solid currentColor;
+}
+
+.story-toggle[data-state='paused'] span {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-block: 7px solid transparent;
+  border-inline: 11px solid currentColor;
+  border-right-width: 0;
+}
+
+/* phones: the name takes the bottom, the controls go up under the header */
+@media (max-width: 40rem) {
+  .story-controls {
+    top: calc(var(--header) + 0.75rem);
+    bottom: auto;
+  }
+}
+
+/* the band between the hero film and the 3D building: the picker's heading on the left, three figures on the
+   right, on the page's light ground so the dark film ends clearly before the model begins */
+.lead-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1rem, 6vw, 6rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lead-in h2 {
+  max-width: 22ch;
+  font-size: clamp(1.9rem, 3.6vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lead-in-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  margin: 0;
+}
+
+/* the number first, its label under it, so the numbers line up however many lines a label takes */
+.lead-in-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.lead-in-stats dd {
+  order: -1;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
   letter-spacing: -0.04em;
 }
 
-.chapter-caption p {
-  max-width: 34rem;
-  font-size: clamp(1.05rem, 0.4vw + 1rem, 1.2rem);
-  color: #dbe3ee;
+.lead-in-stats dt {
+  color: var(--stone);
+  font-size: 0.875rem;
 }
 
-/* the flight behind the chapters (Motion.tsx scrubs it with the scroll): fades in over the sunset loop as the
-   intro scrolls away (--flight) */
-.story-flight {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: var(--flight, 0);
-}
-
-/* the chapters: one screen each, the caption to one side so the flight stays in view, sides alternating. A link
-   to a chapter (the rail) lands on its top, the flight's waypoint, not a header's height below it. */
-.story-leg {
-  justify-items: start;
-  text-align: left;
-  padding-inline: clamp(1rem, 6vw, 6rem);
-  scroll-margin-top: calc(var(--header) * -1);
-}
-
-.story-leg[data-side='right'] {
-  justify-items: end;
-}
-
-/* the story pages: on touch screens a swipe inside the story settles on a whole chapter, one at a time (mouse,
-   trackpad and keys are paged by Motion.tsx). Only the chapters are snap points, so the rest of the page scrolls
-   freely; the negative margin cancels the header's scroll padding so a chapter lands on the flight's waypoint. */
-@media (hover: none) and (pointer: coarse) {
-  html.js-motion:has(.story) {
-    scroll-snap-type: y proximity;
+@media (max-width: 52rem) {
+  .lead-in {
+    grid-template-columns: 1fr;
+    align-items: start;
   }
-
-  html.js-motion .story-chapter {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-    scroll-margin-top: calc(var(--header) * -1);
-  }
-}
-
-.story-leg .chapter-caption {
-  position: relative;
-  justify-items: start;
-  max-width: 30rem;
-  text-align: left;
-  border-radius: 22px;
-  /* solid, as every panel over the moving picture: frosted, the film blurred through it in blotches */
-  background: #101d33;
-  backdrop-filter: none;
-  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-
-/* where to look more closely at what the chapter is about: amber, as everything that does something */
-.chapter-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.4rem;
-  font-weight: 600;
-  color: var(--amber);
-  text-decoration: none;
-}
-
-.chapter-link span {
-  transition: transform 250ms var(--ease-out);
-}
-
-.chapter-link:hover span,
-.chapter-link:focus-visible span {
-  transform: translateX(4px);
-}
-
-/* the amber line draws itself in when the caption arrives (.fx reveal) */
-.story-leg .chapter-caption::before {
-  transform-origin: left;
-  transition: transform 900ms var(--ease-out) 250ms;
-}
-
-html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
-  transform: scaleX(0);
-}
-
-/* the flight's instruments: the chapter counter and a rail of the four chapters that fills as you fly (--p); a
-   chapter's name takes you there. Hidden over the intro, where the flight has not begun (--flight), unless a
-   keyboard is on one of its links. */
-.story-hud {
-  position: absolute;
-  left: clamp(1rem, 3vw, 2.5rem);
-  right: clamp(1rem, 3vw, 2.5rem);
-  bottom: clamp(1rem, 3.5vh, 2rem);
-  z-index: 2;
-  display: flex;
-  align-items: end;
-  gap: clamp(1rem, 3vw, 2.5rem);
-  opacity: var(--flight, 0);
-  pointer-events: none;
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.7);
-}
-
-.hud-count {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5em;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.hud-count b {
-  display: none;
-  font-size: 2.25rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.hud-rail {
-  position: relative;
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 0;
-  padding: 0.75rem 0 0;
-  list-style: none;
-}
-
-/* the track and its fill. Each chapter's point sits at the centre of its quarter, so the track runs from the
-   first point to the last (an eighth in from either end) and the last chapter fills it: a track running on
-   past the last point read as a flight left four-fifths done. */
-.hud-rail::before,
-.hud-rail::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: calc(100% / 8);
-  height: 1px;
-  background: rgb(255 255 255 / 0.25);
-  width: calc(100% - 100% / 4);
-}
-
-.hud-rail::after {
-  width: calc((100% - 100% / 4) * var(--p, 0));
-  height: 2px;
-  top: -0.5px;
-  background: var(--amber);
-  box-shadow: 0 0 12px var(--amber);
-}
-
-.hud-rail li {
-  position: relative;
-  text-align: center;
-  transition: color 300ms;
-}
-
-.hud-rail a {
-  display: inline-block;
-  padding-block: 0.35rem;
-  color: inherit;
-  text-decoration: none;
-  pointer-events: auto;
-}
-
-.hud-rail a:hover {
-  color: #fff;
-}
-
-.story[data-at='intro'] .hud-rail a {
-  pointer-events: none;
-}
-
-.story-hud:focus-within {
-  opacity: 1;
-}
-
-.hud-rail li::before {
-  content: '';
-  position: absolute;
-  top: calc(-0.75rem - 3px);
-  left: calc(50% - 3.5px);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ink);
-  border: 1px solid rgb(255 255 255 / 0.5);
-  transition: background-color 300ms, border-color 300ms, transform 300ms var(--ease-out);
-}
-
-/* the chapter you are in, on the rail and the counter */
-.story[data-at='location'] .hud-rail [data-dot='location'],
-.story[data-at='towers'] .hud-rail [data-dot='towers'],
-.story[data-at='podium'] .hud-rail [data-dot='podium'],
-.story[data-at='homes'] .hud-rail [data-dot='homes'] {
-  color: #fff;
-}
-
-.story[data-at='location'] .hud-rail [data-dot='location']::before,
-.story[data-at='towers'] .hud-rail [data-dot='towers']::before,
-.story[data-at='podium'] .hud-rail [data-dot='podium']::before,
-.story[data-at='homes'] .hud-rail [data-dot='homes']::before {
-  background: var(--amber);
-  border-color: var(--amber);
-  transform: scale(1.4);
-}
-
-.story:not([data-at='towers']):not([data-at='podium']):not([data-at='homes']) .hud-count [data-dot='location'],
-.story[data-at='towers'] .hud-count [data-dot='towers'],
-.story[data-at='podium'] .hud-count [data-dot='podium'],
-.story[data-at='homes'] .hud-count [data-dot='homes'] {
-  display: inline;
 }
 
 /* the floor picker: its side column is a dark panel beside the 3D building */
@@ -3580,26 +3390,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
 }
 
 /* the season on screen, in the corner, in step with the pictures */
-.views-band-seasons {
-  position: absolute;
-  right: clamp(1rem, 2.5vw, 1.75rem);
-  bottom: clamp(1rem, 2.5vw, 1.75rem);
-  display: grid;
-}
-
-.views-band-seasons span {
-  grid-area: 1 / 1;
-  justify-self: end;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  background: rgb(10 20 38 / 0.82);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  opacity: 0;
-  animation: views-season-label 16s linear infinite;
-  animation-delay: calc(var(--i) * 4s - 1s);
-}
-
 @keyframes views-season {
   0% {
     opacity: 0;
@@ -3620,21 +3410,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
   }
 }
 
-@keyframes views-season-label {
-  0%,
-  5% {
-    opacity: 0;
-  }
-  8%,
-  24% {
-    opacity: 1;
-  }
-  27%,
-  100% {
-    opacity: 0;
-  }
-}
-
 @keyframes views-live {
   70% {
     box-shadow: 0 0 0 0.45rem rgb(95 211 138 / 0);
@@ -3644,21 +3419,19 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
   }
 }
 
-/* still: the photograph alone, and its label */
+/* still: the photograph alone */
 @media (prefers-reduced-motion: reduce) {
   .views-band-pics img,
-  .views-band-seasons span,
   .real-badge::before {
     animation: none;
   }
 
-  .views-band-pics img:first-child,
-  .views-band-seasons span:first-child {
+  .views-band-pics img:first-child {
     opacity: 1;
   }
 }
 
-/* narrow screens: the text at the bottom on a gradient rising from it, the season at the top */
+/* narrow screens: the text at the bottom on a gradient rising from it */
 @media (max-width: 60rem) {
   .views-band {
     min-height: 34rem;
@@ -3666,11 +3439,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
 
   .views-band::after {
     background: linear-gradient(to top, rgb(10 20 38 / 0.92) 0%, rgb(10 20 38 / 0.6) 45%, transparent 75%);
-  }
-
-  .views-band-seasons {
-    top: 1rem;
-    bottom: auto;
   }
 }
 
@@ -3811,20 +3579,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
 .home .site {
   border-top: 0;
   background: var(--amber-soft);
-}
-
-/* on phones the rail keeps its points, not its words; each point is still a link to tap */
-@media (max-width: 40rem) {
-  .hud-rail a {
-    display: block;
-    width: 2.75rem;
-    height: 2.75rem;
-    margin: -1.6rem auto 0;
-  }
-
-  .hud-rail li {
-    font-size: 0;
-  }
 }
 
 @media (max-width: 60rem) {
@@ -4799,130 +4553,6 @@ html.js-motion .fx.rv.is-in {
 .has-full-stage,
 .has-full-stage body {
   overflow: hidden;
-}
-
-/* ==== The hook: the location film, first after the hero story (HookFilm.tsx) ====
-   On a phone the upright film fills the width with the words under it; on a bigger screen the wide film runs
-   across the top of the section and the words sit under it in two columns. */
-.hook {
-  padding: 2rem clamp(1rem, 4vw, 3rem) clamp(3rem, 6vw, 6rem);
-  background: var(--ink);
-  color: #fff;
-}
-
-.hook-frame {
-  /* as wide as the section allows, but never taller than the screen under the header */
-  width: min(100%, 1600px, (100svh - var(--header) - 4rem) * 16 / 9);
-  margin: 0 auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 24px;
-  overflow: hidden;
-  background: #0b1424;
-  box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-
-.hook-frame video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hook-text {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: start;
-  max-width: 1600px;
-  margin: clamp(2rem, 4vw, 3.5rem) auto 0;
-}
-
-.hook-eyebrow {
-  margin: 0 0 0.75rem;
-  color: var(--amber);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.hook-text h2 {
-  margin: 0 0 1rem;
-  font-size: clamp(2.25rem, 4.2vw, 3.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-}
-
-.hook-text .lead,
-.hook-text .note {
-  color: rgb(255 255 255 / 0.72);
-}
-
-.hook-places {
-  margin: 0 0 1.75rem;
-  padding: 0;
-  list-style: none;
-  counter-reset: place;
-}
-
-.hook-places li {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  counter-increment: place;
-  font-size: 1.0625rem;
-}
-
-/* the numbers match the markers at the end of the film */
-.hook-places li::before {
-  content: counter(place);
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  background: #28aabe;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.hook-places strong {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.hook-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-
-.hook-actions .pill {
-  cursor: pointer;
-  font: inherit;
-  font-weight: 500;
-}
-
-@media (max-width: 52rem) {
-  .hook {
-    padding: 0 0 clamp(3rem, 8vw, 4rem);
-  }
-
-  .hook-frame {
-    width: 100%;
-    aspect-ratio: 9 / 16;
-    border-radius: 0;
-  }
-
-  .hook-text {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
-    padding-inline: clamp(1rem, 5vw, 2rem);
-  }
 }
 
 /* The finder over the lift panel (FloorPicker): bedrooms and sunlight, as chips on the dark column. A floor
