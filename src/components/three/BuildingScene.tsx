@@ -88,6 +88,17 @@ const GLASS: Record<string, { color: string; roughness: number }> = {
   'Glass Shopfront': { color: '#16222F', roughness: 0.06 },
 };
 
+/** The podium's real inside for its glass (interiorGlass's hollow mode): the floors' heights and outline and the
+ *  cores (stairs, lifts, toilets, service rooms) as boxes, from the floor plans in data/podium.ts. The big halls
+ *  (the supermarket, the retail floors) are left open, as they are empty until let. */
+const box = (pts: [number, number][]) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+const OPEN = new Set(['hall', 'supermarket', 'retail', 'covered', 'escalators', 'parking']);
+const podiumCores = (n: number) => (podiumFloors.find((f) => f.floor === n)?.spaces ?? []).filter((x) => !OPEN.has(x.type)).map((x) => box(x.outline));
+const PODIUM_HOLLOW = {
+  storeys: [podiumFloors.find((f) => f.floor === 2)!.z0, podiumFloors.find((f) => f.floor === 3)!.z0, podiumFloors.find((f) => f.floor === 3)!.z1, 0.35] as [number, number, number, number],
+  hollow: { outline: podiumOutline, coresGround: podiumCores(1), coresUpper: podiumCores(2) },
+};
+
 function Model() {
   const { scene, animations } = useGLTF(MODEL_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
@@ -114,14 +125,13 @@ function Model() {
     dressPodium(scene);
     // the roof court's shrubs move in the wind and vary in colour (vegetation.ts)
     dressVegetation(scene);
-    // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
-    const shopGlass = interiorGlass('shop');
-    const officeGlass = interiorGlass('office');
+    // the podium's glass, shopfronts too, shows the podium's own empty floors behind it, traced from its plans
+    // (PODIUM_HOLLOW): the shops' shelves and offices drawn there before looked fake (the owner's request)
+    const officeGlass = interiorGlass('office', PODIUM_HOLLOW);
     scene.getObjectByName('Podium')?.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-      if (mesh.material.name === 'Glass Shopfront') mesh.material = shopGlass;
-      else if (mesh.material.name === 'Glass') mesh.material = officeGlass;
+      if (mesh.material.name === 'Glass Shopfront' || mesh.material.name === 'Glass') mesh.material = officeGlass;
     });
     // block D: its store on the ground floor, parking decks above (storeys from data/blockD.ts)
     const dGlass = interiorGlass('shop', { storeys: [4.5, 7.8, 10.8, 0.3], shopType: 0, parking: true });
@@ -191,7 +201,7 @@ const PODIUM_GLASS_URL = '/models/blocks/A-glass.glb';
 function PodiumGlass() {
   const { scene } = useGLTF(PODIUM_GLASS_URL, DRACO_URL);
   useMemo(() => {
-    const glass = interiorGlass('office');
+    const glass = interiorGlass('office', PODIUM_HOLLOW);
     scene.traverse((o) => {
       if ((o as Mesh).isMesh) (o as Mesh).material = glass;
     });
