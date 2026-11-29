@@ -3,9 +3,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { Color, ExtrudeGeometry, Fog, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
+import { Color, EquirectangularReflectionMapping, ExtrudeGeometry, Fog, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import type { Rect } from '@/data/building';
+import site from '@/data/site.json';
 import { defaultFinish } from '@/data/finishes';
 import { getPodiumFloor, listedSpaces, type Decor, type PodiumFloor, type PodiumSpace, type PodiumSpaceType } from '@/data/podium';
 import { bounds, inPolygon, offsetPolygon, polygonCentre, type Pt } from '@/lib/geometry';
@@ -37,6 +38,8 @@ interface Props {
   /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
    *  instead of the floor tiles, cores and furniture. */
   photo?: { src: string; rect: [number, number, number, number] };
+  /** Walking the roof court: its surroundings as the drone's photograph or the 3D city (default). */
+  surround?: 'photo' | 'render';
   /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
   onReady?: () => void;
 }
@@ -439,10 +442,35 @@ function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; c
   return <primitive object={towers} position={[-cu, -z0, cv]} />;
 }
 
+/** The other choice at eye level: the real city, as the drone's 360° photograph taken beside block B at about
+ *  this height (floor 5), drawn as the sky and skyline round the court. The stitch stops 14-16 degrees
+ *  above the horizon, so public/views/court-skyline.jpg (scripts/court-skyline.py) eases its top into the sky
+ *  from 7 degrees up, as the winter haze does, and one may look at most 8 degrees up while it shows. Its
+ *  middle is true north, turned onto the plan as the building view's reflections are (site.rotation). Real,
+ *  but a backdrop: its near buildings look large and do not move as one walks. */
+const SKYLINE_URL = '/views/court-skyline.jpg';
+
+function Skyline() {
+  const map = useLoader(TextureLoader, SKYLINE_URL);
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    map.mapping = EquirectangularReflectionMapping;
+    map.colorSpace = SRGBColorSpace;
+    const before = scene.background;
+    scene.background = map;
+    scene.backgroundRotation.set(0, (site.rotation * Math.PI) / 180, 0);
+    return () => {
+      scene.background = before;
+      scene.backgroundRotation.set(0, 0, 0);
+    };
+  }, [map, scene]);
+  return null;
+}
+
 /** At eye level the court is seen among the real city: the same 3D city as the building view's (its streets
  *  and the buildings round the site, to scale and in the right places, so they move as one walks), on a
- *  plain street-level ground, fading into a pale winter sky with distance. The drone's photograph was tried
- *  here first, but as a backdrop at infinity its near buildings looked huge and flat. Only while walking:
+ *  plain street-level ground, fading into a pale winter sky with distance. The drone's photograph is the other
+ *  choice (Skyline, above). Only while walking:
  *  the overview keeps the page's plain background. */
 const SKY = '#DCE1E7';
 
@@ -501,7 +529,7 @@ function PointerBox({ r }: { r: Rect }) {
   );
 }
 
-export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo, onReady }: Props) {
+export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo, onReady, surround = 'render' }: Props) {
   const b = bounds(floor.outline);
   const cu = (b.u0 + b.u1) / 2;
   const cv = (b.v0 + b.v1) / 2;
@@ -584,6 +612,8 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           frame={frame}
           home={home}
           overview={{ enableZoom: true, minDistance: 12, maxDistance: 170, minPolarAngle: 0.1, maxPolarAngle: Math.PI / 2.3 }}
+          // the photograph ends 14 degrees above the horizon: no looking past it while it shows
+          maxLookUp={terrace && surround === 'photo' ? 0.14 : undefined}
         />
       ) : (
         <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={170} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />
@@ -688,9 +718,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
       )}
 
       {terrace && tour.kind !== 'overview' && (
-        <Suspense fallback={null}>
-          <CityRound cu={cu} cv={cv} z0={floor.z0} />
-        </Suspense>
+        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : <CityRound cu={cu} cv={cv} z0={floor.z0} />}</Suspense>
       )}
       <Projector anchors={anchors} layer={layer} />
     </SafeCanvas>

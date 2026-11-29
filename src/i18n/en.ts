@@ -241,6 +241,9 @@ const en = {
     points: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
   },
   tour: {
+    surroundPhoto: 'Real photo',
+    surroundRender: '3D render',
+    surround: 'Surroundings',
     label: '360° tour',
     street: '360° street view',
     exit: 'Back to the building',
