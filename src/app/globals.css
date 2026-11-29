@@ -3124,24 +3124,25 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   margin-top: 0.5rem;
 }
 
-/* The hero's words are set quietly so that the film carries the page: a small spaced address in the sunset's
-   warm gold, the name in light spaced capitals in warm ivory rather than heavy pure white, and the lead in a
-   lighter weight a step down. */
+/* The hero's words are set quietly so that the film carries the page: a small spaced address in warm ivory,
+   the name in a classical serif's spaced capitals in the soft gold of the sunset light, and the lead in a lighter
+   weight a step down. The serif is used for the name alone. */
 .story-kicker {
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #e9c98f;
+  color: rgb(247 239 227 / 0.8);
 }
 
 .story-intro h1 {
-  font-size: clamp(2.5rem, 5.6vw, 4.75rem);
-  font-weight: 300;
+  font-family: "Cormorant Garamond Variable", Georgia, "Noto Serif SC", serif;
+  font-size: clamp(3rem, 7vw, 6rem);
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #f7efe3;
+  color: #f0cf8a;
 }
 
 .story-lead {
