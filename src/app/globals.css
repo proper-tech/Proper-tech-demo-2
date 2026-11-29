@@ -3256,11 +3256,11 @@ html[data-scrolled] .site-header.is-over .brand-logo {
 }
 
 /* the band between the hero film and the 3D building: the picker's heading, then the complex in three figures,
-   each a label on a dark rule over a huge outline numeral that runs off the band's lower edge, like the towers'
-   tops rising out of it into the 3D model below. On the page's white so the dark film ends clearly. */
+   each a label on a dark rule over a huge outline numeral. The numerals are shown whole: cut off by the band's
+   lower edge they read as a fault, the 3D view seeming to lie over them. On the page's white so the dark film
+   ends clearly. */
 .lead-in {
-  padding: clamp(3rem, 7vw, 5.5rem) clamp(1rem, 6vw, 6rem) 0;
-  overflow: hidden;
+  padding: clamp(3rem, 7vw, 5.5rem) clamp(1rem, 6vw, 6rem) clamp(2rem, 5vw, 4rem);
   background: var(--paper);
   color: var(--ink);
 }
@@ -3293,11 +3293,9 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   font-size: 0.875rem;
 }
 
-/* the numeral, outlined and cut off by the band's edge: only its upper two thirds show */
+/* the numeral, outlined */
 .lead-in-stats dd {
-  height: 0.7em;
   margin: 0.35rem 0 0;
-  overflow: hidden;
   font-family: var(--display);
   font-size: clamp(3rem, 12.5vw, 13rem);
   font-weight: 200;
@@ -5751,14 +5749,14 @@ html.js-motion .fx.rv.is-in {
 }
 
 /* Walking the street view: its row of viewpoints wraps across the whole stage and came down over the picker's
-   toggles, the buttons lying on each other. The bar starts below the toggles there: under their one row, or under
-   the two rows they wrap onto on a phone. In the overview it stays level with them, its one button fitting
-   beside the first row. */
+   toggles, the buttons lying on each other. The bar starts below the toggles' one row there. On a phone the
+   toggles wrap onto two rows and reach the bar even in the overview (the Mongolian street-view button is wide
+   enough to slide under them), so there it always starts below both rows. */
 .picker:has(.tour-spots) .tour-bar {
   top: 4rem;
 }
 @media (max-width: 640px) {
-  .picker:has(.tour-spots) .tour-bar {
+  .picker .tour-bar {
     top: 7rem;
   }
 }
