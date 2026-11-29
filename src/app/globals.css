@@ -5756,7 +5756,8 @@ html.js-motion .fx.rv.is-in {
   top: 4rem;
 }
 @media (max-width: 640px) {
-  .picker .tour-bar {
+  .picker .tour-bar,
+  .picker:has(.tour-spots) .tour-bar {
     top: 7rem;
   }
 }
