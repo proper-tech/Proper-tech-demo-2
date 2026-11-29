@@ -308,8 +308,11 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
 /* Home: floor picker */
 
 .picker {
+  /* the 3D building is the whole picker, the full width (the owner's request); the building's details
+     (figures, finder, lift panel) are a panel over it on the left, opened by the button above it */
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(20rem, 30rem) 1fr;
+  grid-template-columns: 1fr;
   align-items: start;
   min-height: calc(100dvh - var(--header));
 }
@@ -1747,7 +1750,7 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   .tower {
     position: relative;
     top: auto;
-    height: 70vh;
+    height: calc(100svh - var(--header));
   }
 
   .types {
@@ -5652,3 +5655,56 @@ html.js-motion .fx.rv.is-in {
 .status-lang + .status-lang {
   border-top: 1px solid var(--line);
 }
+
+/* ==== Floor picker: the details panel over the 3D view ==== */
+.picker-toggle {
+  position: absolute;
+  top: 1rem;
+  left: calc(clamp(1rem, 3vw, 2.5rem) + 3.25rem); /* beside the full-screen button */
+  z-index: 31;
+  height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+}
+
+.picker-toggle.is-open {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.picker .picker-side {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  width: min(30rem, 100%);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 4.5rem; /* under the button */
+  transform: translateX(-102%);
+  visibility: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.35s;
+}
+
+.picker .picker-side.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker .picker-side,
+  .picker .picker-side.is-open {
+    transition: none;
+  }
+}
+
