@@ -40,15 +40,24 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
  *  routes-return shot is made again by the same script from the sharp frames (the routes' last frame and the map
  *  film's roads-only frame); the zoom onto the site is the map film's own zoom out, backwards and eased. The
  *  move across the map to the roads is still the earlier Kling clip. Frame times are cut 9's up to the towers'
- *  rise, so the portrait cut's pan still holds. The film is a visualisation, and says so on the page. The still is the sunset render the film opens on, shown at once in the size the screen
+ *  rise, so the portrait cut's pan still holds. Cut 11 (scripts/hero-film-11.py) changes five things in cut 10: the
+ *  kitchen is golden hour (its frame relit by GPT Image 2.6, then a slow push-in by MAGI-2, both in Higgsfield); the
+ *  climb into the map and the zoom onto the site, which were radial blurs, are MAGI-2 shots between the film's own
+ *  frames either side; the routes-return shot draws one SEBOTSE label instead of two; and the descent onto the city
+ *  gets more contrast and colour. It is 2.2 s longer. Browsers that play AV1 get an AV1 copy at about half the size.
+ *  The film is a visualisation, and says so on the page. The still is the sunset render the film opens on, shown at once in the size the screen
  *  needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
  *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
-const HERO_FILM = '/media/hero-film-10.mp4';
+const HERO_FILM = '/media/hero-film-11.mp4';
+/** The same film in AV1, about half the bytes; a browser that can't play it takes the H.264 one after it. */
+const HERO_FILM_AV1 = '/media/hero-film-11-av1.mp4';
+const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
 /** Where the film is over its map, in seconds: from just before the climb into it (7.9 s) to the towers standing
- *  whole again (27.1 s; the new towers clip stands them up later than cut 9's did). The name and its lines step aside meanwhile so the map's own labels and routes read, and
- *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
-const HERO_FILM_MAP = '7.4 27.1';
+ *  whole again (29.3 s in cut 11, which is 2.2 s longer than cut 10 before that point). The name and its lines step
+ *  aside meanwhile so the map's own labels and routes read, and come back as the towers rise (Motion.tsx). The
+ *  portrait cut has the same timing. A new cut needs these again. */
+const HERO_FILM_MAP = '7.4 29.3';
 /** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
  *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
  *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
@@ -83,13 +92,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <main className="home">
       <section className="story">
-        {/* the hero: a 27-second film of the complex and its place in the city (page top), playing in a loop behind the
+        {/* the hero: a 30-second film of the complex and its place in the city (page top), playing in a loop behind the
             name. The still shows at once; Motion.tsx starts the film once the page has loaded, and not at all for
             reduced motion or on a slow or data-saving connection. The button pauses it (a loop over 5 s must
             have one). */}
         <div className="story-stage">
           <video className="story-film" muted loop playsInline preload="none" aria-hidden="true" data-map={HERO_FILM_MAP}>
+            <source media={PORTRAIT} src={portraitCut(HERO_FILM_AV1)} type={AV1} />
             <source media={PORTRAIT} src={portraitCut(HERO_FILM)} type="video/mp4" />
+            <source src={HERO_FILM_AV1} type={AV1} />
             <source src={HERO_FILM} type="video/mp4" />
           </video>
           <picture>
