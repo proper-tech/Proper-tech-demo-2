@@ -43,6 +43,11 @@ export function FloorPicker({ children }: { children: ReactNode }) {
   const [touched, setTouched] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });
+  // the building's details (figures, finder, lift panel): a panel over the 3D view, opened by its button
+  const [details, setDetails] = useState(false);
+  // the city round the site in the 3D view, or the complex alone: alone at first (the owner's request), the
+  // city one press away
+  const [surroundings, setSurroundings] = useState(false);
   // a picked floor: the 3D view zooms in to it, then the floor page opens
   const [zoom, setZoom] = useState<{ key: FloorKey; href: string } | null>(null);
   // a tower floor lifts out of its tower (BuildingScene's LiftOut): meanwhile the 3D view slides from
@@ -54,6 +59,7 @@ export function FloorPicker({ children }: { children: ReactNode }) {
     // the floor's 3D view downloads during the zoom animation
     preloadFloor3D(key.tower);
     if (zoom) return;
+    setDetails(false); // the flight in shows on the whole view
     if (reducedMotion || !ready || tour.kind !== 'overview') {
       router.push(href);
       return;
@@ -177,7 +183,21 @@ export function FloorPicker({ children }: { children: ReactNode }) {
 
   return (
     <div className="picker" id="floors">
-      <div className="picker-side">
+      <div className="picker-tools">
+        <button
+          type="button"
+          className={`picker-toggle${details ? ' is-open' : ''}`}
+          aria-expanded={details}
+          aria-controls="picker-details"
+          onClick={() => setDetails(!details)}
+        >
+          {details ? t.home.detailsClose : t.home.details}
+        </button>
+        <button type="button" className="picker-toggle is-light" aria-pressed={!surroundings} onClick={() => setSurroundings(!surroundings)}>
+          {surroundings ? t.home.siteOnly : t.home.withCity}
+        </button>
+      </div>
+      <div className={`picker-side${details ? ' is-open' : ''}`} id="picker-details">
         {children}
         <dl className="picker-stats">
           <div>
@@ -388,6 +408,7 @@ export function FloorPicker({ children }: { children: ReactNode }) {
             onReady={onReady}
             onProgress={setProgress}
             active={onScreen}
+            surroundings={surroundings}
           />
         )}
         <div className={`label-layer${tour.kind === 'spot' ? ' is-hidden' : ''}`} ref={layer}>

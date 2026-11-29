@@ -89,20 +89,43 @@ const paintOf = (f: FurnitureItem) => PAINT[Math.floor((Math.abs(Math.sin(f.x * 
 let carParts: { body: ExtrudeGeometry; cabin: ExtrudeGeometry; wheel: CylinderGeometry; rim: CylinderGeometry } | null = null;
 function parts() {
   if (carParts) return carParts;
-  const profile = (pts: [number, number][], depth: number) => {
-    const s = new Shape();
-    pts.forEach(([z, y], i) => (i ? s.lineTo(z, y) : s.moveTo(z, y)));
-    const g = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 });
+  // `round` is how far the sides curve in at the edges: more of it makes a softer, less boxy shape. The bevel
+  // is offset inwards by as much, so the profile keeps the size it is drawn at.
+  const profile = (s: Shape, depth: number, round: number) => {
+    const g = new ExtrudeGeometry(s, { depth: depth - 2 * round, curveSegments: 10, bevelEnabled: true, bevelSize: round, bevelOffset: -round, bevelThickness: round, bevelSegments: 4 });
     // extruded along +z: turn it so the profile's x runs along the car (z) and the extrusion across it (x)
-    g.translate(0, 0, -depth / 2);
+    g.translate(0, 0, -(depth - 2 * round) / 2);
     g.rotateY(-Math.PI / 2);
     return g;
   };
+  // lower body, drawn clockwise from the rear sill: sill with the two wheel arches cut out of it, rounded
+  // nose, bonnet rising to the windscreen, waistline, boot lid and rounded tail
+  const ARCH = 0.4;
+  const dip = Math.asin((0.33 - 0.3) / ARCH);
+  const half = ARCH * Math.cos(dip);
+  const body = new Shape();
+  body.moveTo(-2.02, 0.3);
+  for (const z of [-1.35, 1.35]) {
+    body.lineTo(z - half, 0.3);
+    body.absarc(z, 0.33, ARCH, Math.PI + dip, -dip, true);
+  }
+  body.lineTo(2.02, 0.3);
+  body.quadraticCurveTo(2.14, 0.32, 2.14, 0.5);
+  body.quadraticCurveTo(2.14, 0.7, 1.9, 0.74);
+  body.quadraticCurveTo(1.4, 0.82, 0.95, 0.86);
+  body.lineTo(-1.6, 0.9);
+  body.quadraticCurveTo(-2.1, 0.9, -2.14, 0.72);
+  body.quadraticCurveTo(-2.16, 0.4, -2.02, 0.3);
+  // glasshouse: raked windscreen, a roof that curves down into the rear window
+  const cabin = new Shape();
+  cabin.moveTo(1.0, 0.84);
+  cabin.lineTo(0.28, 1.3);
+  cabin.quadraticCurveTo(0.1, 1.38, -0.3, 1.38);
+  cabin.quadraticCurveTo(-0.95, 1.38, -1.25, 1.2);
+  cabin.lineTo(-1.75, 0.88);
   carParts = {
-    // lower body: bumpers, bonnet and boot, wheel arches left as a flat sill
-    body: profile([[-2.16, 0.24], [2.16, 0.24], [2.2, 0.5], [2.12, 0.72], [1.1, 0.86], [-1.95, 0.9], [-2.16, 0.82], [-2.2, 0.5]], 1.72),
-    // glasshouse: windscreen, roof and rear window
-    cabin: profile([[1.05, 0.86], [0.2, 1.36], [-1.15, 1.38], [-1.9, 0.9]], 1.5),
+    body: profile(body, 1.8, 0.1),
+    cabin: profile(cabin, 1.56, 0.1),
     wheel: new CylinderGeometry(0.33, 0.33, 0.22, 20).rotateZ(Math.PI / 2),
     rim: new CylinderGeometry(0.2, 0.2, 0.23, 12).rotateZ(Math.PI / 2),
   };
@@ -120,11 +143,18 @@ function Car({ y = 0, paint }: { y?: number; paint: string }) {
       <mesh geometry={g.cabin} castShadow>
         <meshPhysicalMaterial color="#26323D" roughness={0.05} metalness={0.2} clearcoat={1} />
       </mesh>
-      {/* roof panel over the glass */}
-      <mesh position={[0, 1.39, -0.48]} castShadow>
-        <boxGeometry args={[1.5, 0.05, 1.42]} />
+      {/* roof panel over the glass, and the pillars between the side windows */}
+      <mesh position={[0, 1.375, -0.42]} castShadow>
+        <boxGeometry args={[1.36, 0.04, 1.0]} />
         <meshPhysicalMaterial color={paint} roughness={0.3} metalness={0.35} clearcoat={1} clearcoatRoughness={0.12} />
       </mesh>
+      {[-1, 1].map((sx) => (
+        <group key={sx}>
+          <Box p={[sx * 0.775, 1.1, -0.3]} s={[0.02, 0.5, 0.09]} c={paint} rough={0.3} />
+          {/* door mirror */}
+          <Box p={[sx * 0.95, 0.95, 0.72]} s={[0.14, 0.09, 0.07]} c={paint} rough={0.3} />
+        </group>
+      ))}
       {[-1, 1].flatMap((sx) =>
         [-1.35, 1.35].map((z) => (
           <group key={`${sx}${z}`} position={[sx * 0.8, 0.33, z]}>

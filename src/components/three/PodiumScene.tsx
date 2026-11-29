@@ -1,11 +1,12 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useLoader, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { ExtrudeGeometry, Group, Path, SRGBColorSpace, Shape, TextureLoader, Vector3, type Mesh } from 'three';
+import { Color, EquirectangularReflectionMapping, ExtrudeGeometry, Fog, Group, Path, Plane, SRGBColorSpace, Shape, TextureLoader, Vector3, type Material, type Mesh } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import type { Rect } from '@/data/building';
+import site from '@/data/site.json';
 import { defaultFinish } from '@/data/finishes';
 import { getPodiumFloor, listedSpaces, type Decor, type PodiumFloor, type PodiumSpace, type PodiumSpaceType } from '@/data/podium';
 import { bounds, inPolygon, offsetPolygon, polygonCentre, type Pt } from '@/lib/geometry';
@@ -16,6 +17,10 @@ import { Escalators, Lifts, Stairs, escalatorVoid, stairOpening, type EscalatorR
 import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
+import { dressRoofCourt } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
+import { interiorGlass } from './interiorGlass';
+import { CITY_URL } from './cityModel';
 
 // One podium floor (block A) in 3D: every space is a coloured floor tile, small rooms get
 // cut-away walls, stairs, lifts and escalators are modelled (three/Cores.tsx), the towers on the
@@ -31,9 +36,10 @@ interface Props {
   onOpen: (space: PodiumSpace) => void;
   /** 360° view of the roof playground (floor 4 only): overview or an eye-level viewpoint. */
   tour?: Tour;
-  /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
-   *  instead of the floor tiles, cores and furniture. */
-  photo?: { src: string; rect: [number, number, number, number] };
+  /** Walking the roof court: its surroundings as the drone's photograph, the 3D city (default) or none. */
+  surround?: 'photo' | 'render' | 'none';
+  /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
+  onReady?: () => void;
 }
 
 const COLOR: Record<PodiumSpaceType, string> = {
@@ -240,6 +246,8 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     fixPeople(scene);
     const g = new Group();
     for (const o of scene.children) if (o.name.startsWith('RG_')) g.add(SkeletonUtils.clone(o));
+    dressRoofCourt(g); // rubber granules, grass, the slabs' grain (podiumDressing.ts)
+    dressVegetation(g); // shrubs in the wind, each its own green (vegetation.ts)
     g.traverse((o) => {
       const m = o as Mesh & { isSkinnedMesh?: boolean };
       if (!m.isMesh) return;
@@ -249,16 +257,20 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     return g;
   }, [scene]);
   usePeopleMotion(garden, animations);
+  useWind();
   // lifted onto the playground's floor tile (3 cm) so the paving is not hidden under it
   return <primitive object={garden} position={[-cu, -z0 + 0.03, cv]} />;
 }
 
-/** Floors with a furnished interior modelled in Blender (exported by interior/tools/export_a1_web.py) and the
- *  spaces it draws. None at present: floor 1's supermarket model gave way to the empty hall the owner asked for,
- *  which the floor's own tiles show as they do on floors 2 and 3. */
-const INTERIORS: Partial<Record<number, { url: string; spaces: string[] }>> = {};
+/** Floors with an interior modelled in Blender (the scene of their 360° tour, exported by export_podium_web.py) and
+ *  the spaces it draws: on floors 2 and 3 the hall with its columns, glazing and escalators. Not floor 1: its
+ *  supermarket model gave way to the empty hall the owner asked for, which the floor's own tiles show. */
+const INTERIORS: Partial<Record<number, { url: string; spaces: string[] }>> = {
+  2: { url: '/models/interior/A2.glb', spaces: ['201', 'escalators'] },
+  3: { url: '/models/interior/A3.glb', spaces: ['120', 'escalators'] },
+};
 
-function Interior({ url, cu, cv, z0, onReady }: { url: string; cu: number; cv: number; z0: number; onReady: () => void }) {
+function Interior({ url, cu, cv, onReady }: { url: string; cu: number; cv: number; onReady: () => void }) {
   const { scene } = useGLTF(url, DRACO_URL);
   useMemo(() => {
     // the floor tiles underneath keep the hover and the click
@@ -267,8 +279,8 @@ function Interior({ url, cu, cv, z0, onReady }: { url: string; cu: number; cv: n
     });
   }, [scene]);
   useEffect(onReady, [onReady]);
-  // site plan (Blender x = u, y = v) -> this floor's frame
-  return <primitive object={scene} position={[-cu, -z0, cv]} />;
+  // site plan (Blender x = u, y = v) -> this floor's frame; every model has its own floor at height 0
+  return <primitive object={scene} position={[-cu, 0, cv]} />;
 }
 
 /** Simple playground furniture on the roof (floor 4), shown while the detailed model loads. */
@@ -361,21 +373,156 @@ function CoreMesh({ space, r, hovered, onHover, onOpen, children }: { space: Pod
   );
 }
 
-/** The rendered top view lying on the slab, site plan -> this floor's frame. */
-function PhotoFloor({ src, rect, cu, cv }: { src: string; rect: [number, number, number, number]; cu: number; cv: number }) {
-  const map = useLoader(TextureLoader, src);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  const [u0, v0, u1, v1] = rect;
+/** The two towers as built (from the complex model, the same as the home page's 3D building), standing
+ *  round the roof court instead of plain blocks, so the court is seen at eye level among real facades;
+ *  their glass shows the homes behind it (interiorGlass). The model is the home page's, so usually cached. */
+const COMPLEX_URL = '/models/complex.glb';
+
+/** How high above the court the towers are cut in the overview (m), so the court stays in sight; at eye
+ *  level they stand to their full height. */
+const TOWER_CUT = 7;
+
+function RealTowers({ cu, cv, z0, cut }: { cu: number; cv: number; z0: number; cut: boolean }) {
+  const { scene } = useGLTF(COMPLEX_URL, DRACO_URL);
+  const gl = useThree((st) => st.gl);
+  const plane = useMemo(() => new Plane(new Vector3(0, -1, 0), TOWER_CUT), []);
+  useEffect(() => {
+    gl.localClippingEnabled = true;
+  }, [gl]);
+  useEffect(() => {
+    plane.constant = cut ? TOWER_CUT : 1e4;
+  }, [cut, plane]);
+  const towers = useMemo(() => {
+    const g = new Group();
+    const homes = interiorGlass('home');
+    homes.clippingPlanes = [plane];
+    // the model is shared with the home page's view: the cut goes on copies of its materials
+    const copies = new Map<Material, Material>();
+    const own = (m: Material) => {
+      let c = copies.get(m);
+      if (!c) {
+        c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile;
+        c.customProgramCacheKey = m.customProgramCacheKey;
+        c.clippingPlanes = [plane];
+        copies.set(m, c);
+      }
+      return c;
+    };
+    for (const name of ['Tower_B', 'Tower_C', 'Annex']) {
+      const t = scene.getObjectByName(name);
+      if (!t) continue;
+      const copy = t.clone(true);
+      t.updateWorldMatrix(true, false);
+      copy.matrixAutoUpdate = false;
+      copy.matrix.copy(t.matrixWorld);
+      copy.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh || Array.isArray(m.material)) return;
+        m.raycast = noRay; // the floor's own tiles keep the hover and the click
+        m.castShadow = m.receiveShadow = true;
+        m.material = m.material.name.startsWith('TB Glass') ? homes : own(m.material);
+      });
+      g.add(copy);
+    }
+    return g;
+  }, [scene, plane]);
+  return <primitive object={towers} position={[-cu, -z0, cv]} />;
+}
+
+/** The other choice at eye level: the real city, as the drone's 360° photograph taken beside block B at about
+ *  this height (floor 5), drawn as the sky and skyline round the court. The stitch stops 14-16 degrees
+ *  above the horizon, so public/views/court-skyline.jpg (scripts/court-skyline.py) eases its top into the sky
+ *  from 7 degrees up, as the winter haze does, and one may look at most 8 degrees up while it shows. Its
+ *  middle is true north, turned onto the plan as the building view's reflections are (site.rotation). Real,
+ *  but a backdrop: its near buildings look large and do not move as one walks. */
+const SKYLINE_URL = '/views/court-skyline.jpg';
+
+function Skyline() {
+  const map = useLoader(TextureLoader, SKYLINE_URL);
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    map.mapping = EquirectangularReflectionMapping;
+    map.colorSpace = SRGBColorSpace;
+    const before = scene.background;
+    scene.background = map;
+    scene.backgroundRotation.set(0, (site.rotation * Math.PI) / 180, 0);
+    return () => {
+      scene.background = before;
+      scene.backgroundRotation.set(0, 0, 0);
+    };
+  }, [map, scene]);
+  return null;
+}
+
+/** At eye level the court is seen among the real city: the same 3D city as the building view's (its streets
+ *  and the buildings round the site, to scale and in the right places, so they move as one walks), on a
+ *  plain street-level ground, fading into a pale winter sky with distance. The drone's photograph is the other
+ *  choice (Skyline, above). Only while walking:
+ *  the overview keeps the page's plain background. */
+const SKY = '#DCE1E7';
+
+/** No surroundings: the complex alone under the same pale sky, with nothing round it. */
+function PlainSky() {
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    const before = scene.background;
+    scene.background = new Color(SKY);
+    return () => {
+      scene.background = before;
+    };
+  }, [scene]);
+  return null;
+}
+
+function CityRound({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
+  const { scene: city } = useGLTF(CITY_URL, DRACO_URL);
+  const scene = useThree((st) => st.scene);
+  const copy = useMemo(() => {
+    const c = city.clone(true);
+    // the building view hides this same (cached) model for «Sebotse only», and a clone keeps that: show it
+    c.visible = true;
+    c.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh) m.raycast = noRay;
+    });
+    return c;
+  }, [city]);
+  useEffect(() => {
+    const before = { background: scene.background, fog: scene.fog };
+    scene.background = new Color(SKY);
+    scene.fog = new Fog(SKY, 90, 520);
+    return () => {
+      scene.background = before.background;
+      scene.fog = before.fog;
+    };
+  }, [scene]);
   return (
-    <mesh position={[(u0 + u1) / 2 - cu, 0.012, -((v0 + v1) / 2 - cv)]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
-      <planeGeometry args={[u1 - u0, v1 - v0]} />
-      <meshBasicMaterial map={map} alphaTest={0.5} toneMapped={false} />
-    </mesh>
+    <group position={[-cu, -z0, cv]}>
+      <primitive object={copy} />
+      {/* the street-level ground the city stands on */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.15, 0]} raycast={noRay}>
+        <planeGeometry args={[1600, 1600]} />
+        <meshStandardMaterial color="#77756F" roughness={1} />
+      </mesh>
+    </group>
   );
 }
 
-/** An invisible box that keeps the pointer for a core drawn by the top view or the interior model. */
+/** Tells the page, a few frames after it mounts (inside the models' Suspense), that the view is on screen. */
+function Drawn({ onReady }: { onReady?: () => void }) {
+  const [n, setN] = useState(0);
+  useFrame(() => {
+    if (n < 6) setN(n + 1);
+    else if (n === 6) {
+      setN(7);
+      onReady?.();
+    }
+  });
+  return null;
+}
+
+/** An invisible box that keeps the pointer for a core drawn by the interior model. */
 function PointerBox({ r }: { r: Rect }) {
   return (
     <mesh position={[r.x + r.w / 2, 1.2, r.z + r.d / 2]}>
@@ -385,7 +532,7 @@ function PointerBox({ r }: { r: Rect }) {
   );
 }
 
-export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, photo }: Props) {
+export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, tour = { kind: 'overview' }, onReady, surround = 'render' }: Props) {
   const b = bounds(floor.outline);
   const cu = (b.u0 + b.u1) / 2;
   const cv = (b.v0 + b.v1) / 2;
@@ -401,7 +548,6 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
   const terrace = floor.spaces.find((s) => s.type === 'playground');
   const planting = useMemo(() => (terrace ? offsetPolygon(terrace.outline, -1.6) : null), [terrace]);
   const isRoof = floor.spaces.some((s) => s.type === 'roof');
-  const usePhoto = !!photo && !isRoof && !terrace;
   const interior = !isRoof && !terrace ? INTERIORS[floor.floor] : undefined;
   const [interiorReady, setInteriorReady] = useState(false);
   const ready = useCallback(() => setInteriorReady(true), []);
@@ -468,6 +614,8 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           frame={frame}
           home={home}
           overview={{ enableZoom: true, minDistance: 12, maxDistance: 170, minPolarAngle: 0.1, maxPolarAngle: Math.PI / 2.3 }}
+          // the photograph ends 14 degrees above the horizon: no looking past it while it shows
+          maxLookUp={terrace && surround === 'photo' ? 0.14 : undefined}
         />
       ) : (
         <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={170} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />
@@ -479,7 +627,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           // up to ground level: the top of this storey
           <RampMesh key={s.id} space={s} r={rectOf(s.outline)} rise={floor.z1 - floor.z0} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} />
         ) : (
-          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={usePhoto || modelled.has(s.id)} />
+          <SpaceMesh key={s.id} space={s} at={at} holes={holesIn(s)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen} ghost={modelled.has(s.id) || (!!terrace && s.type === 'tower')} />
         ),
       )}
       {/* parking spaces: white lines painted on the car park floor */}
@@ -490,35 +638,30 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
         ))}
       {cores.stairs.map(({ space, spec }) => (
         <CoreMesh key={space.id} space={space} r={spec.r} hovered={hovered === space.id} onHover={onHover} onOpen={onOpen}>
-          {usePhoto ? <PointerBox r={spec.r} /> : <Stairs {...spec} wallH={CUT} />}
+          <Stairs {...spec} wallH={CUT} />
         </CoreMesh>
       ))}
       {floor.spaces
         .filter((s) => s.type === 'lifts')
         .map((s) => (
           <CoreMesh key={s.id} space={s} r={rectOf(s.outline)} hovered={hovered === s.id} onHover={onHover} onOpen={onOpen}>
-            {usePhoto ? <PointerBox r={rectOf(s.outline)} /> : <Lifts r={rectOf(s.outline)} doors={s.doors} wallH={CUT} />}
+            <Lifts r={rectOf(s.outline)} doors={s.doors} wallH={CUT} />
           </CoreMesh>
         ))}
       {cores.own && (
         <CoreMesh space={cores.own} r={rectOf(cores.own.outline)} hovered={hovered === cores.own.id} onHover={onHover} onOpen={onOpen}>
-          {usePhoto || modelled.has(cores.own.id) ? (
-            // drawn by the top view or the interior model: an invisible box keeps the pointer
+          {modelled.has(cores.own.id) ? (
+            // drawn by the interior model: an invisible box keeps the pointer
             <PointerBox r={rectOf(cores.own.outline)} />
           ) : (
             cores.runs.map((run, i) => <Escalators key={i} run={run} cut={CUT} />)
           )}
         </CoreMesh>
       )}
-      {!usePhoto && <Furniture items={modelled.size ? furniture.filter((f) => !inModelled(f.x, f.z)) : furniture} finish={defaultFinish} />}
-      {usePhoto && (
-        <Suspense fallback={null}>
-          <PhotoFloor src={photo!.src} rect={photo!.rect} cu={cu} cv={cv} />
-        </Suspense>
-      )}
+      <Furniture items={modelled.size ? furniture.filter((f) => !inModelled(f.x, f.z)) : furniture} finish={defaultFinish} />
       {interior && (
         <Suspense fallback={null}>
-          <Interior url={interior.url} cu={cu} cv={cv} z0={floor.z0} onReady={ready} />
+          <Interior url={interior.url} cu={cu} cv={cv} onReady={ready} />
         </Suspense>
       )}
 
@@ -538,20 +681,42 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
         // the facade, cut away low so the rooms stay visible (the interior model has its own glazing)
         <Walls pts={floor.outline} at={at} h={1.2} color="#8FB0C8" opacity={0.45} />
       )}
-      {/* the towers standing on the roof: white tops, blue glazing on their sides as in the renders */}
-      {floor.spaces
-        .filter((s) => s.type === 'tower')
-        .map((s) => (
-          <Walls key={`glass-${s.id}`} pts={offsetPolygon(s.outline, 0.04)} at={at} h={(SOLID.tower ?? 4.5) - 0.25} color="#4A78B0" opacity={0.92} />
-        ))}
+      {/* the towers standing on the roof: on the roof court the real ones, elsewhere (and while they load)
+          white tops with blue glazing on their sides as in the renders */}
+      {(() => {
+        const blocks = floor.spaces
+          .filter((s) => s.type === 'tower')
+          .map((s) => (
+            <Walls key={`glass-${s.id}`} pts={offsetPolygon(s.outline, 0.04)} at={at} h={(SOLID.tower ?? 4.5) - 0.25} color="#4A78B0" opacity={0.92} />
+          ));
+        return terrace ? (
+          <Suspense fallback={blocks}>
+            <RealTowers cu={cu} cv={cv} z0={floor.z0} cut={tour.kind === 'overview'} />
+            {/* the cut, capped white like a section model */}
+            {tour.kind === 'overview' &&
+              floor.spaces
+                .filter((s) => s.type === 'tower')
+                .map((s) => <Prism key={`cap-${s.id}`} pts={offsetPolygon(s.outline, 0.3)} at={at} y={TOWER_CUT - 0.05} h={0.1} color="#EEF0F2" />)}
+          </Suspense>
+        ) : (
+          blocks
+        );
+      })()}
       {terrace ? (
         <Suspense fallback={floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)}>
           <RoofGarden cu={cu} cv={cv} z0={floor.z0} />
+          <Drawn onReady={onReady} />
         </Suspense>
       ) : (
-        floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)
+        <>
+          {floor.decor?.map((d, i) => <DecorMesh key={i} d={d} at={at} />)}
+          <Drawn onReady={onReady} />
+        </>
       )}
 
+      {terrace && tour.kind !== 'overview' && (
+        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : surround === 'render' ? <CityRound cu={cu} cv={cv} z0={floor.z0} /> : <PlainSky />}</Suspense>
+      )}
       <Projector anchors={anchors} layer={layer} />
     </SafeCanvas>
   );

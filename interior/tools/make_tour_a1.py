@@ -2,7 +2,8 @@
 
 The plan-D tour is a self-contained page: the viewer code with its data inlined (panoramas, top view,
 stops, door hotspots). This keeps the viewer and swaps the data for the renders of interior/A1.blend:
-- panoramas  interior/renders/A1/<stop>.jpg (4096 x 2048, Cycles, render_panos.py A1)
+- panoramas  interior/renders/A1/<stop>.jpg (4096 x 2048, Cycles, render_panos.py A1), or, where there is one,
+              its repainted photograph interior/hd/A1/<stop>.jpg (same size, edges in the same place)
 - top view   interior/renders/A1/topdown.jpg (orthographic, cut at 2.9 m)
 - stops      interior/A1_cams.json (plan metres: x = u east, y = -v south, eye height)
 Plan coordinates and headings follow the D tour (heading = 180 - atan2(dz, dx), dz = -(y - y0)).
@@ -16,6 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'interior/tours/D/index.html')
 OUT = os.path.join(ROOT, 'interior/tours/A1/index.html')
 REN = os.path.join(ROOT, 'interior/renders/A1')
+HD = os.path.join(ROOT, 'interior/hd/A1')
 CAMS = json.load(open(os.path.join(ROOT, 'interior/A1_cams.json')))
 
 STOPS = [  # id, full name, short name, look-at point (plan x, y) for the first view
@@ -53,8 +55,9 @@ def resub(pat, new):
 pts = {s: [CAMS[s][0], CAMS[s][1]] for s, *_ in STOPS}
 panos = {'sample': {'lo': None}}
 for s, *_ in STOPS:
-    f = os.path.join(REN, f'{s}.jpg')
-    panos[f'A1_{s}'] = {'lo': jpeg(f, (1280, 640), 80), 'hi': jpeg(f, None, 80)}
+    f = os.path.join(HD, f'{s}.jpg')
+    if not os.path.exists(f): f = os.path.join(REN, f'{s}.jpg')
+    panos[f'A1_{s}'] = {'lo': jpeg(f, (1280, 640), 80), 'hi': jpeg(f, None, 86)}
 panos['sample']['lo'] = panos['A1_atrium']['lo']
 nav = {}
 for s, *_ in STOPS:

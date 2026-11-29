@@ -1,7 +1,9 @@
 import type React from 'react';
 import Link from 'next/link';
+import { CallbackForm } from '@/components/CallbackForm';
 import { FloorPicker } from '@/components/FloorPicker';
-import { LocationMap } from '@/components/LocationMap';
+import { HoverClip } from '@/components/HoverClip';
+import { HookFilm } from '@/components/HookFilm';
 import { Motion } from '@/components/Motion';
 import { SitePlan } from '@/components/SitePlan';
 import { PlanGroup } from '@/components/Plan2D';
@@ -69,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // the site where that part of the complex can be looked at more closely
   const chapters = ['location', 'towers', 'podium', 'homes'] as const;
   const chapterLinks: Record<(typeof chapters)[number], string> = {
-    location: '#location',
+    location: '#film',
     towers: '#floors',
     podium: `/${locale}/floors/A/4`,
     homes: '#layouts',
@@ -77,9 +79,10 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   // places to step into that the page itself doesn't show (the floor picker and site plan are on it)
   const explore = [
-    { key: 'apartment', img: 'corner', href: `/${locale}/apartments/${showUnit?.id}?view=tour` },
-    { key: 'shops', img: 'podium', href: `/${locale}/floors/A/1?view=360` },
-    { key: 'podium', img: 'aerial-back', href: `/${locale}/floors/A/4` },
+    // golden-hour renders (Magnific: upscaled, relit to the hero's light), each with its hover clip of the same name
+    { key: 'apartment', img: 'corner-gold', href: `/${locale}/apartments/${showUnit?.id}?view=tour` },
+    { key: 'shops', img: 'podium-gold', href: `/${locale}/floors/A/1?view=360` },
+    { key: 'podium', img: 'aerial-gold', href: `/${locale}/floors/A/4` },
   ] as const;
 
   return (
@@ -157,13 +160,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         ))}
       </section>
 
-      <section className="location" id="location">
-        <div className="centre-head fx">
-          <h2>{t.location.heading}</h2>
-          <p className="lead">{t.location.lead}</p>
-        </div>
-        <LocationMap />
-      </section>
+      <HookFilm />
 
       <FloorPicker>
         <h2>{t.home.title}</h2>
@@ -214,8 +211,10 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             const item = t.explore[key];
             return (
               <li key={key} className="fx">
-                <Link className="explore-card" href={href}>
-                  <img src={`/media/renders/${img}.webp`} alt="" width={1179} height={663} loading="lazy" />
+                <Link className="explore-card" href={href} data-clip-host>
+                  <img src={`/media/renders/${img}.webp`} alt="" width={1920} height={1080} loading="lazy" />
+                  {/* the same render come to life: traffic, people and birds, on hover (HoverClip) */}
+                  <HoverClip src={`/media/clips/${img}.mp4`} />
                   <span className="explore-body">
                     <b>{item.title}</b>
                     <span>{item.line}</span>
@@ -241,7 +240,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             const example = ofType.find((u) => u.layout === id) ?? ofType[0];
             const photo = planPhotos[plans[0]];
             return (
-              <li key={id} className="type fx" style={{ '--flat': flatColors[plans[0]] } as React.CSSProperties}>
+              <li key={id} className="type fx" data-clip-host style={{ '--flat': flatColors[plans[0]] } as React.CSSProperties}>
                 {/* the apartment furnished, seen from above (the rendered 360° tour's top view), all three at one
                     scale; the architect's drawn plan if there is no render */}
                 <div className="type-plan" aria-hidden="true">
@@ -254,6 +253,10 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                       <PlanGroup layout={layout} tx={{ ox: (planW - layout.w) / 2, sx: 1, oz: (planD - layout.d) / 2, sz: 1 }} />
                     </svg>
                   )}
+                  {/* on hover, people living in this apartment type: an AI scene made from the layout's own
+                      rendered living room (public/media/life/<layout>), labelled as illustrative */}
+                  <HoverClip src={`/media/life/${id}.mp4`} poster={`/media/life/${id}.webp`} />
+                  <span className="type-life-label">{t.home.lifeLabel}</span>
                 </div>
                 <div className="type-body">
                   <h3>
@@ -332,33 +335,50 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </figure>
       </section>
 
-
-      <section className="contact" id="contact">
-        <div className="fx">
-          <h2>{t.contact.heading}</h2>
-          <p className="lead">{t.contact.lead}</p>
-          {/* these strings carry their own labels ("Sales office: …", "Developer: …") */}
-          <ul className="contact-lines">
-            {SALES_PHONE && (
-              <li>
-                <a href={`tel:${SALES_PHONE.replace(/\s/g, '')}`}>{fmt(t.site.sales, { phone: SALES_PHONE })}</a>
-              </li>
-            )}
-            <li>{t.home.address}</li>
-          </ul>
-          <a className="pill pill-primary" href="#floors">
-            {t.hero.toFloors}
-          </a>
+      {/* the close: the building in three numbers, then a call back from the sales office. id="contact": the
+          header's Contact link and an apartment's "Book a viewing" (while there is no sales phone) land here */}
+      <section className="callback" id="contact">
+        <div className="callback-head fx">
+          <p className="callback-kicker">{t.callback.kicker}</p>
+          <h2>{t.callback.heading}</h2>
+          <p className="lead">{t.callback.lead}</p>
+          <dl className="callback-stats">
+            {(
+              [
+                [capacity.apartments, t.callback.apartments],
+                [FLOOR_MAX, t.callback.storeys],
+                [capacity.heatedParking, t.callback.parking],
+              ] as const
+            ).map(([n, label]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="callback-card fx">
+          <CallbackForm />
         </div>
       </section>
 
       <footer className="site-footer">
         <p className="footer-name">{t.site.name}</p>
+        <p>
+          {t.home.address}
+          {SALES_PHONE && (
+            <>
+              {' · '}
+              <a href={`tel:${SALES_PHONE.replace(/\s/g, '')}`}>{fmt(t.site.sales, { phone: SALES_PHONE })}</a>
+            </>
+          )}
+        </p>
         <nav className="footer-links" aria-label={t.footer.explore}>
           <a href="#floors">{t.nav.floors}</a>
           <a href="#explore">{t.nav.explore}</a>
           <a href="#layouts">{t.nav.layouts}</a>
           <a href="#site">{t.home.siteHeading}</a>
+          <Link href={`/${locale}/info`}>{t.nav.info}</Link>
           <Link href={`/${locale}/floors/A/1`}>{t.home.podiumTab}</Link>
           <Link href={`/${locale}/floors/A/B1`}>{t.basement.name}</Link>
         </nav>

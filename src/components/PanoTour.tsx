@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-  BackSide,
   LinearFilter,
   MathUtils,
   SRGBColorSpace,
@@ -18,6 +17,13 @@ import { SafeCanvas } from './three/SafeCanvas';
 import { useI18n } from '@/i18n/I18nProvider';
 import { fmt } from '@/i18n/config';
 import type { PanoTourData } from '@/data/blockDTour';
+
+/** The ?v= on a picture's address: the pictures keep their names when they are replaced and are cached for a day,
+ *  so the published fingerprint (`version`) and the hand-raised `rev` both go on it, and new pictures show at once. */
+function tourQuery(tour: PanoTourData): string {
+  const v = [tour.rev, tour.version].filter(Boolean).join('.');
+  return v ? `?v=${v}` : '';
+}
 
 // A rendered 360° tour like the apartment tours (public/tour): a panorama per spot, rings to the next spots,
 // a strip of spots at the bottom, the furnished top view with the spots and the way you look, zoom, rotate
@@ -130,7 +136,8 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       tex.generateMipmaps = false;
       return tex;
     };
-    const hiKey = `${tour.base}/${current}.jpg${tour.version ? `?v=${tour.version}` : ''}`;
+    const rev = tourQuery(tour);
+    const hiKey = `${tour.base}/${current}.jpg${rev}`;
     const cached = cache.current.get(hiKey);
     if (cached) {
       setTexture(cached);
@@ -139,7 +146,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       return;
     }
     setLoading(true);
-    loader.load(`${tour.base}/${current}-lo.jpg${tour.version ? `?v=${tour.version}` : ''}`, (lo) => {
+    loader.load(`${tour.base}/${current}-lo.jpg${rev}`, (lo) => {
       if (!live) return;
       setTexture(prep(lo));
       setLoading(false);
@@ -370,7 +377,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
           {tour.stops.map((s) => (
             <button key={s.id} type="button" className={s.id === current ? 'is-on' : undefined} onClick={() => go(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${tour.base}/${s.id}-lo.jpg${tour.version ? `?v=${tour.version}` : ''}`} alt="" loading="lazy" />
+              <img src={`${tour.base}/${s.id}-lo.jpg${tourQuery(tour)}`} alt="" loading="lazy" />
               <span>{name(s.id)}</span>
             </button>
           ))}

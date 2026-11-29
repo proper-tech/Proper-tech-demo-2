@@ -3,7 +3,7 @@
 A sales site for a residential complex in Ulaanbaatar: two 16-storey towers (blocks B, C) on a podium (A),
 plus block D. Buyers pick a floor in a 3D model of the building, open its plan, then an apartment with a
 3D model, 2D plan and rendered 360° tour. Next.js 16 App Router, React 19, three.js through
-@react-three/fiber, MapLibre for the location map. English, Mongolian and Chinese.
+@react-three/fiber, a rendered location film (location-film/). English, Mongolian and Chinese.
 
 README.md is the map of the project: what is real and what is still a placeholder, what is where, and how
 the models, film and tours are made. Read the relevant part of it before changing data or assets.

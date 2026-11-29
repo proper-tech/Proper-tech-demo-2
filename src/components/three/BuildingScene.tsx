@@ -6,7 +6,7 @@ import { Environment as Hdri, useGLTF, useProgress } from '@react-three/drei';
 import site from '@/data/site.json';
 import { Color, EquirectangularReflectionMapping, Fog, Mesh as ThreeMesh, Scene, NeutralToneMapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, MathUtils, Plane, Raycaster, Shape, Spherical, Vector3, type Group, type Material, type Object3D, type Mesh, MeshStandardMaterial, type PerspectiveCamera } from 'three';
 import { FLOOR_HEIGHT, FLOOR_MAX, FLOOR_MIN, PODIUM_HEIGHT, ROOF_LEVEL, coreFor, floorLevel, getFloor, towerPlate, towers, type FloorSummary } from '@/data/building';
-import { blockDFloors, blockDOutline, blockDToSite, D_PARAPET } from '@/data/blockD';
+import { blockDFloors, blockDOutline, blockDToSite, D_COLUMNS, D_LEVELS, D_PARAPET, D_SLAB } from '@/data/blockD';
 import { podiumFloors, podiumOutline, terraceOutline } from '@/data/podium';
 import { ROOF_FLOOR, TECH_HEIGHT, techBlock } from '@/data/roof';
 import type { BlockId, TowerId } from '@/data/types';
@@ -14,13 +14,17 @@ import { bounds, offsetPolygon } from '@/lib/geometry';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
+import { dressStreet } from './streetPhotos';
 import { Sun, type SunSettings } from './Sun';
-import { fixPeople, usePeopleMotion } from './people';
+import { fixPeople, shiftWalkers, usePeopleMotion } from './people';
 import { useTraffic } from './traffic';
 import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
+import { dressPodium } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
+import { CITY_URL } from './cityModel';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
 // The complex: a detailed model (public/models/complex.glb: towers, podium with the roof
@@ -58,6 +62,8 @@ interface Props {
   /** A floor that was just picked: the camera flies in to it, then onZoomed is called. */
   zoomTo?: FloorKey | null;
   onZoomed?: () => void;
+  /** Show the city round the site (default); off, the complex stands alone on its own streets. */
+  surroundings?: boolean;
 }
 
 const MODEL_URL = '/models/complex.glb';
@@ -77,9 +83,70 @@ function extrude(outline: Pt[], height: number) {
 
 
 /** Glass of block A (podium) and D, matched to the towers' glass: deeper blue, glossy, so the sky reflects. */
+/** Window frames and glazing bars of the podium (A-detail.glb, complex.glb): dark anodised aluminium, a soft
+ *  metallic sheen rather than the flat blue-black they read as. */
+const FRAME_METALS = new Set(['A Frame Metal', 'Dark Metal PodiumAO']);
+function aluminium(m: MeshStandardMaterial) {
+  m.color.set('#3A3F44');
+  m.metalness = 0.85;
+  m.roughness = 0.42;
+  m.envMapIntensity = 1.2;
+}
+
 const GLASS: Record<string, { color: string; roughness: number }> = {
   Glass: { color: '#0E2E5E', roughness: 0.12 },
   'Glass Shopfront': { color: '#16222F', roughness: 0.06 },
+};
+
+/** The podium's real inside for its glass (interiorGlass's hollow mode): the floors' heights and outline and the
+ *  cores (stairs, lifts, toilets, service rooms) as boxes, from the floor plans in data/podium.ts. The big halls
+ *  (the supermarket, the retail floors) are left open, as they are empty until let. */
+const box = (pts: [number, number][]) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+const OPEN = new Set(['hall', 'supermarket', 'retail', 'covered', 'escalators', 'parking']);
+const podiumCores = (n: number) => (podiumFloors.find((f) => f.floor === n)?.spaces ?? []).filter((x) => !OPEN.has(x.type)).map((x) => box(x.outline));
+/** The podium's columns: where the structural grid's lines cross inside it, clear of its outside wall and its
+ *  cores (site.json's grid; X7 is one 7.2 m bay east of X6). */
+const podiumColumns = (): [number, number][] => {
+  const us = [...site.grid.u, site.grid.u[site.grid.u.length - 1] + 7.2];
+  const inside = (u: number, v: number) => {
+    let c = false;
+    const p = podiumOutline;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > v !== p[j][1] > v && u < ((p[j][0] - p[i][0]) * (v - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    return c;
+  };
+  const edge = (u: number, v: number) =>
+    podiumOutline.some((a, i) => {
+      const b = podiumOutline[(i + 1) % podiumOutline.length];
+      const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+      const k = Math.max(0, Math.min(1, ((u - a[0]) * ex + (v - a[1]) * ey) / (ex * ex + ey * ey)));
+      return Math.hypot(a[0] + k * ex - u, a[1] + k * ey - v) < 1.0;
+    });
+  const cores = [...podiumCores(1), ...podiumCores(2)];
+  const out: [number, number][] = [];
+  for (const u of us)
+    for (const v of site.grid.v)
+      if (inside(u, v) && !edge(u, v) && !cores.some((b) => u > b[0] - 0.5 && u < b[2] + 0.5 && v > b[1] - 0.5 && v < b[3] + 0.5) && !out.some(([a, b]) => Math.hypot(a - u, b - v) < 2)) out.push([u, v]);
+  return out;
+};
+const PODIUM_HOLLOW = {
+  storeys: [podiumFloors.find((f) => f.floor === 2)!.z0, podiumFloors.find((f) => f.floor === 3)!.z0, podiumFloors.find((f) => f.floor === 3)!.z1, 0.35] as [number, number, number, number],
+  hollow: { outline: podiumOutline, coresGround: podiumCores(1), coresUpper: podiumCores(2), columns: podiumColumns() },
+};
+
+/** Block D's real inside for its glass, as the podium's: the block's outline and columns on the site plan and
+ *  its closed rooms (stairs, lifts, toilets, stores, the office) as boxes, from data/blockD.ts. The shop, the
+ *  workshop and the parking decks are left open. */
+const D_OPEN = new Set(['parts', 'workshop', 'waiting', 'vestibule', 'pit', 'parking', 'ramp']);
+const dCores = (n: number) => (blockDFloors.find((f) => f.floor === n)?.spaces ?? []).filter((x) => !D_OPEN.has(x.type)).map((x) => box(x.outline.map(blockDToSite)));
+const D_HOLLOW = {
+  storeys: [D_LEVELS.L2, D_LEVELS.L3, D_LEVELS.roof, D_SLAB] as [number, number, number, number],
+  hollow: {
+    outline: blockDOutline.map(blockDToSite),
+    coresGround: dCores(1),
+    coresUpper: dCores(2),
+    // the columns standing free inside; those on the outline are in the walls
+    columns: D_COLUMNS.filter(([u, v]) => u > 0 && u < 18 && v > 0 && v < 30).map(blockDToSite),
+  },
 };
 
 function Model() {
@@ -96,6 +163,7 @@ function Model() {
         // The podium's baked occlusion (PodiumA_AO) is black over most of its outer walls, which then
         // turn black wherever the sun is not on them, so it is left off.
         if (m.name.endsWith('PodiumAO')) (m as MeshStandardMaterial).aoMap = null;
+        if (FRAME_METALS.has(m.name)) aluminium(m as MeshStandardMaterial);
         const g = GLASS[m.name];
         if (g && 'color' in m) {
           (m as MeshStandardMaterial).color.set(g.color);
@@ -104,17 +172,21 @@ function Model() {
         }
       }
     });
-    // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
-    const shopGlass = interiorGlass('shop');
-    const officeGlass = interiorGlass('office');
+    // the podium's folded cladding and its roof court's surfaces (podiumDressing.ts)
+    dressPodium(scene);
+    // the roof court's shrubs move in the wind and vary in colour (vegetation.ts)
+    dressVegetation(scene);
+    // the podium's glass, shopfronts too, shows the podium's own empty floors behind it, traced from its plans
+    // (PODIUM_HOLLOW): the shops' shelves and offices drawn there before looked fake (the owner's request)
+    const officeGlass = interiorGlass('office', PODIUM_HOLLOW);
     scene.getObjectByName('Podium')?.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-      if (mesh.material.name === 'Glass Shopfront') mesh.material = shopGlass;
-      else if (mesh.material.name === 'Glass') mesh.material = officeGlass;
+      if (mesh.material.name === 'Glass Shopfront' || mesh.material.name === 'Glass') mesh.material = officeGlass;
     });
-    // block D: its store on the ground floor, parking decks above (storeys from data/blockD.ts)
-    const dGlass = interiorGlass('shop', { storeys: [4.5, 7.8, 10.8, 0.3], shopType: 0, parking: true });
+    // block D the same: its own empty floors behind the glass (D_HOLLOW). The painted shop shelves drawn there
+    // before showed for a moment on the flight in, as a different room from the floor's 3D model that follows.
+    const dGlass = interiorGlass('office', D_HOLLOW);
     scene.getObjectByName('Annex')?.traverse((o) => {
       const mesh = o as Mesh;
       if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name === 'D Glass') mesh.material = dGlass;
@@ -149,7 +221,10 @@ function PodiumDetail() {
   useMemo(() => {
     registerNightGlow(scene);
     scene.traverse((o) => {
-      if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = mesh.receiveShadow = true;
+      if (!Array.isArray(mesh.material) && FRAME_METALS.has(mesh.material.name)) aluminium(mesh.material as MeshStandardMaterial);
     });
   }, [scene]);
   return <primitive object={scene} />;
@@ -181,7 +256,7 @@ const PODIUM_GLASS_URL = '/models/blocks/A-glass.glb';
 function PodiumGlass() {
   const { scene } = useGLTF(PODIUM_GLASS_URL, DRACO_URL);
   useMemo(() => {
-    const glass = interiorGlass('office');
+    const glass = interiorGlass('office', PODIUM_HOLLOW);
     scene.traverse((o) => {
       if ((o as Mesh).isMesh) (o as Mesh).material = glass;
     });
@@ -229,10 +304,15 @@ const TREE_FIX: Record<string, [number, number, number]> = {
   Env_Tree_08: [0, 0, 0], // between the buildings: no room for it
 };
 
-function Environment() {
+function Environment({ alone = false }: { alone?: boolean }) {
   const { scene, animations } = useGLTF(ENV_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
-  useTraffic(scene);
+  useMemo(() => shiftWalkers(scene), [scene]);
+  // trees and shrubs in the wind, each its own green; lawns in clumps (vegetation.ts)
+  useMemo(() => dressVegetation(scene), [scene]);
+  useWind();
+  // the complex alone: only the cars on the site's own stretch of street
+  useTraffic(scene, alone ? 95 : null);
   // Compiled off-screen first (against the live scene's lights), then shown: adding it straight
   // away compiled all its materials in one frame, a visible hitch.
   const { gl, camera, scene: world } = useThree();
@@ -257,6 +337,10 @@ function Environment() {
       tree.scale.multiplyScalar(k || 1);
     }
     removeStrayKerbs(scene);
+    // the street benches outside the site go (the owner's request); the roof court keeps its own
+    scene.traverse((o) => {
+      if (/^Env_Bench/.test(o.name)) o.visible = false;
+    });
     registerNightGlow(scene);
     fixPeople(scene);
     // the big lawn round the site read as a park in a field: the real city (City) stands there instead, as in the film
@@ -287,7 +371,10 @@ function Environment() {
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
       mesh.castShadow = !(o as { isSkinnedMesh?: boolean }).isSkinnedMesh && (mesh.geometry.boundingSphere?.radius ?? 0) * Math.max(...o.getWorldScale(new Vector3()).toArray()) > 1.5;
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        const color = GROUND_COLORS[m.name.replace(/\.\d{3}$/, '')];
+        const base = m.name.replace(/\.\d{3}$/, '');
+        // roads, car parks, pavements and kerbs take photographed surfaces (streetPhotos.ts); the city's streets share these materials
+        dressStreet(m as MeshStandardMaterial, base, gl.capabilities.getMaxAnisotropy());
+        const color = GROUND_COLORS[base];
         // textured ground (photo textures, environment.blend) keeps its own colours
         if (color && 'color' in m && !(m as MeshStandardMaterial).map) (m as MeshStandardMaterial).color.set(color);
       }
@@ -309,10 +396,9 @@ function Environment() {
  *  too rough for the sun study. */
 // ?v= changes with every rebuild of the file: browsers keep /models for up to 8 days (next.config.ts), so the
 // same address would show visitors the old city for that long
-const CITY_URL = '/models/blocks/city.glb?v=2026-11-26b';
 const noRaycast = () => {};
 
-function City() {
+function City({ show = true }: { show?: boolean }) {
   const { scene } = useGLTF(CITY_URL, DRACO_URL);
   const env = useGLTF(ENV_URL, DRACO_URL).scene;
   const gl = useThree((s) => s.gl);
@@ -348,12 +434,13 @@ function City() {
   }, []);
   return (
     <>
-      <primitive object={scene} />
+      {/* hidden, not unmounted, when only the complex is wanted: back at once on the next press */}
+      <primitive object={scene} visible={show} />
       {/* below the streets (+0.02) and the site model (0) */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.15} receiveShadow raycast={noRaycast} material={ground}>
         <planeGeometry args={[3000, 3000]} />
       </mesh>
-      <CityTrees blockers={blockers} />
+      {show && <CityTrees blockers={blockers} />}
     </>
   );
 }
@@ -649,7 +736,7 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; enabled: boolean } | null;
   const scene = useThree((s) => s.scene);
-  type Path = { p0: Vector3; t0: Vector3; p1: Vector3; p2: Vector3; p3: Vector3; t1: Vector3; t3: Vector3; f0: number; k: number; done: boolean; dir: Vector3; near: number };
+  type Path = { p0: Vector3; t0: Vector3; p1: Vector3; p2: Vector3; p3: Vector3; t1: Vector3; t3: Vector3; f0: number; k: number; done: boolean; dir: Vector3; near: number; roof: boolean };
   const path = useRef<Path | null>(null);
   useEffect(() => {
     const t1 = floorPoint(to);
@@ -662,7 +749,19 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     // far enough that the whole floor plate (about 26 m) spans two thirds of the view
     const d1 = 13 / Math.tan(half) / 0.66;
     let p1: Vector3, p2: Vector3, p3: Vector3, t3: Vector3;
-    if (to.tower === 'B' || to.tower === 'C') {
+    const court = to.tower === 'A' ? podiumFloors.find((f) => f.floor === to.floor && f.spaces.some((x) => x.type === 'playground')) : undefined;
+    if (court) {
+      // the roof court: not through a window but straight in and down onto the court itself, from the
+      // east or the west (whichever side the camera is on), between the towers, over their tops on the way
+      const pb = bounds((court.spaces.find((x) => x.type === 'playground') ?? court).outline);
+      t1.set((pb.u0 + pb.u1) / 2, court.z0, -(pb.v0 + pb.v1) / 2);
+      t3 = t1.clone();
+      const side = Math.sign(camera.position.x - t1.x) || 1;
+      p3 = t1.clone().add(new Vector3(side * 14, 13, 0));
+      p2 = t1.clone().add(new Vector3(side * 24, 22, 0));
+      p1 = new Vector3().lerpVectors(camera.position, p2, 0.5);
+      p1.y = Math.max(p1.y, 62); // above the towers (about 55 m) while crossing
+    } else if (to.tower === 'B' || to.tower === 'C') {
       // square on to the nearest facade of the plate
       const t = towerPlate(to.tower);
       const hx = (t.u1 - t.u0) / 2;
@@ -758,7 +857,7 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
       p3 = t1.clone().add(dir.clone().multiplyScalar(face - 1.5)).add(new Vector3(0, 0.1, 0));
       t3 = t1.clone().add(new Vector3(0, 0.1, 0));
     }
-    path.current = { p0: camera.position.clone(), t0, p1, p2, p3, t1, t3, f0: camera.fov, k: 0, done: false, dir, near: camera.near };
+    path.current = { p0: camera.position.clone(), t0, p1, p2, p3, t1, t3, f0: camera.fov, k: 0, done: false, dir, near: camera.near, roof: !!court };
     if (controls) controls.enabled = false;
     return () => {
       if (controls) controls.enabled = true;
@@ -780,15 +879,21 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     // on the way round, keep height until near the end, so the camera comes down onto the floor's
     // level from above instead of skimming through trees and neighbouring blocks
     const pos = new Vector3().lerpVectors(z.p0, z.p1, a);
-    pos.y = MathUtils.lerp(z.p0.y, z.p1.y, a * a);
+    // (onto the roof court the other way round: up first, so the way across clears the towers)
+    pos.y = MathUtils.lerp(z.p0.y, z.p1.y, z.roof ? Math.sqrt(a) : a * a);
     pos.lerp(z.p2, b).lerp(z.p3, c * c);
     camera.position.copy(pos);
     const target = z.t0.clone().lerp(z.t1, Math.min(1, a * 1.15)).lerp(z.t3, b);
     if (controls) controls.target.copy(target);
     camera.lookAt(target);
-    camera.fov = MathUtils.lerp(z.f0, 30, a) + 14 * b + 10 * c * c;
-    // close to the glass the near plane must not cut it away before the camera reaches it
-    camera.near = MathUtils.lerp(z.near, 0.05, b);
+    if (z.roof) {
+      // no glass to pass through: the lens just eases to a natural one for the court
+      camera.fov = MathUtils.lerp(z.f0, 45, smooth(z.k));
+    } else {
+      camera.fov = MathUtils.lerp(z.f0, 30, a) + 14 * b + 10 * c * c;
+      // close to the glass the near plane must not cut it away before the camera reaches it
+      camera.near = MathUtils.lerp(z.near, 0.05, b);
+    }
     camera.updateProjectionMatrix();
     if (z.k >= 1) {
       z.done = true;
@@ -1036,7 +1141,7 @@ function LiftOut({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
   );
 }
 
-export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRotate, layer, tour, sun, onReady, onProgress, zoomTo, onZoomed, active = true }: Props) {
+export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRotate, layer, tour, sun, onReady, onProgress, zoomTo, onZoomed, active = true, surroundings = true }: Props) {
   const hoverAnchor = useMemo<Anchor[]>(() => {
     if (!hovered || hovered.floor === 0) return [];
     const p = floorPoint(hovered);
@@ -1090,8 +1195,9 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
               paint; the sky you see stays the Sun component's dome. A day photo: dimmed in the evening,
               so the facades go dark and the lit windows carry */}
           <Reflections intensity={0.6 * (1 - 0.75 * nightFactor(sun.elevation))} />
-          <Environment />
-          <City />
+          <Environment alone={!surroundings} />
+          {/* the city round the site, unless only the complex is wanted (in the street view too) */}
+          <City show={surroundings} />
         </Suspense>
       )}
       {/* the loading bar only listens until the buildings are in: the street, loading after,

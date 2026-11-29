@@ -1,9 +1,9 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Sky, useGLTF } from '@react-three/drei';
-import { DoubleSide, Euler, ExtrudeGeometry, MathUtils, Object3D, Path, SRGBColorSpace, Shape, TextureLoader, type Mesh, type PerspectiveCamera, type Texture } from 'three';
+import { DoubleSide, Euler, ExtrudeGeometry, MathUtils, Object3D, Path, Plane, Shape, Vector3, type Mesh, type PerspectiveCamera, type Texture } from 'three';
 import type { Rect } from '@/data/building';
 import {
   blockDFrame,
@@ -30,7 +30,7 @@ import { SkeletonUtils } from 'three-stdlib';
 import { Furniture } from './Furniture';
 import { PART_T, capturePoints, partitionRuns, walkGridFor } from './walkGrid';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
-import { concrete, epoxy, grooves, hazard, paint, scaled, shutter, sign, tiles } from './surfaces';
+import { concrete, epoxy, grooves, paint, scaled, shutter, sign, tiles } from './surfaces';
 import { woodTexture } from './textures';
 
 // A floor of block D as it would look built, at the sizes of the architect's drawings (sheets 30-39):
@@ -39,7 +39,8 @@ import { woodTexture } from './textures';
 // the grid lines, strip lights and sprinkler pipes, painted parking spaces 2.45 × 5.0 m, the ramps
 // with their upstands and the concrete parapet round the opening, an inspection pit cut into the
 // floor, and the rest of the complex outside the windows. Two ways to look at it:
-//  - 'orbit': from above, walls cut away at 2.4 m, rooms you can point at (like the podium floors);
+//  - 'orbit': from above, walls cut away at 1.6 m so the cars and furniture show over them, rooms you
+//    can point at (like the podium floors), standing on a 1 m base that hides what is under the floor;
 //  - 'walk' (the 360° view): from fixed spots at eye height, like a 360° camera tour. Drag to look
 //    all round; click a ring on the floor, anywhere on the floor or a spot on the small plan to go
 //    straight there.
@@ -71,28 +72,26 @@ interface Props {
   hovered: string | null;
   onHover: (id: string | null) => void;
   hud?: WalkHud;
-  /** The furnished top view rendered in Blender (blockDTour.ts): laid on the floor in the orbit view in place
-   *  of the drawn floors and furniture, with the walls cut low so all of it shows. */
-  photo?: { src: string; rect: [number, number, number, number] };
 }
 
-/** Walls in the orbit view over a rendered top view: cut low, like the apartments' photo models. */
-const PHOTO_CUT = 1.25;
+/** Where the orbit view cuts the walls: over the cars (1.4 m) and shelves, under the strip windows' heads. */
+const CUT = 1.6;
+/** The solid base under the floor in the orbit view. The ramp and stair flights that go down to the floor
+ *  below would otherwise hang in the air under the slab, so the view is cut off at the base's underside. */
+const BASE = 1.0;
 
-function PhotoFloor({ src, rect }: { src: string; rect: [number, number, number, number] }) {
-  const map = useLoader(TextureLoader, src);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  const [u0, v0, u1, v1] = rect;
-  return (
-    <mesh position={[(u0 + u1) / 2, 0.012, -(v0 + v1) / 2]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
-      <planeGeometry args={[u1 - u0, v1 - v0]} />
-      <meshBasicMaterial map={map} alphaTest={0.5} toneMapped={false} />
-    </mesh>
-  );
+/** Cuts everything below `y` out of the picture (orbit view). */
+function CutBelow({ y }: { y: number }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const was = gl.clippingPlanes;
+    gl.clippingPlanes = [new Plane(new Vector3(0, 1, 0), -y)];
+    return () => {
+      gl.clippingPlanes = was;
+    };
+  }, [gl, y]);
+  return null;
 }
-
-const CUT = 2.4;
 const EYE = 1.62;
 const HALF_COL = D_COLUMN / 2;
 
@@ -441,7 +440,6 @@ function PartitionWall({ p, h, ramps, leaves }: { p: Partition; h: number; ramps
 // ---------------------------------------------------------------- structure, services, markings
 
 function Columns({ h, parking, label, voids }: { h: number; parking: boolean; label: string; voids: Rect[] }) {
-  const stripes = useTex(hazard, 0.4);
   const plate = useMemo(() => sign(label), [label]);
   const near = (u: number, v: number) => voids.some((r) => u >= r.x - 0.3 && u <= r.x + r.w + 0.3 && -v >= r.z - 0.3 && -v <= r.z + r.d + 0.3);
   return (
@@ -453,11 +451,15 @@ function Columns({ h, parking, label, voids }: { h: number; parking: boolean; la
             <B u0={u - HALF_COL} u1={u + HALF_COL} v0={v - HALF_COL} v1={v + HALF_COL} y0={0} y1={h}>
               <WallMat color="#E9EAE7" />
             </B>
-            {parking && inside && (
-              <B u0={u - HALF_COL - 0.01} u1={u + HALF_COL + 0.01} v0={v - HALF_COL - 0.01} v1={v + HALF_COL + 0.01} y0={0} y1={Math.min(0.9, h)} shadow={false}>
-                <meshStandardMaterial map={stripes} roughness={0.6} />
-              </B>
-            )}
+            {/* warning bands, yellow-black-yellow as in the rendered tour: plain bands stay clean from far
+                off, where fine diagonal stripes broke up into noise */}
+            {parking &&
+              inside &&
+              ['#E8B931', '#1E2126', '#E8B931'].map((c, i) => (
+                <B key={i} u0={u - HALF_COL - 0.01} u1={u + HALF_COL + 0.01} v0={v - HALF_COL - 0.01} v1={v + HALF_COL + 0.01} y0={i * 0.3} y1={Math.min((i + 1) * 0.3, h)} shadow={false}>
+                  <meshStandardMaterial color={c} roughness={0.6} />
+                </B>
+              ))}
             {/* the floor's name on the free-standing columns, both faces along the aisle */}
             {parking && inside && h > 2 && !near(u, v) &&
               [1, -1].map((side) => (
@@ -1017,11 +1019,10 @@ function SpaceFloor({ space, hovered, holes }: { space: PodiumSpace; hovered: bo
 /** Does a scene rectangle fall inside a room's outline? */
 const holeIn = (r: Rect, s: PodiumSpace) => inPolygon([r.x + r.w / 2, -(r.z + r.d / 2)], s.outline);
 
-export default function DFloorScene({ floor, lower, upper, walk, view, label, layer, hovered, onHover, hud, photo }: Props) {
+export default function DFloorScene({ floor, lower, upper, walk, view, label, layer, hovered, onHover, hud }: Props) {
   const storey = floor.z1 - floor.z0;
   const isWalk = view === 'walk';
-  const usePhoto = !!photo && !isWalk;
-  const cut = usePhoto ? PHOTO_CUT : CUT;
+  const cut = CUT;
   const h = isWalk ? storey : Math.min(cut, storey);
   const inner = isWalk ? storey - D_SLAB : Math.min(cut, storey);
   const parking = floor.spaces.some((s) => PARKING.has(s.type));
@@ -1079,7 +1080,7 @@ export default function DFloorScene({ floor, lower, upper, walk, view, label, la
         ? []
         : listedSpaces(floor).map((s) => {
             const [u, v] = polygonCentre(s.outline);
-            return { id: `space:${s.id}`, position: [u, CUT + 1.0, -v] };
+            return { id: `space:${s.id}`, position: [u, 3.4, -v] };
           }),
     [floor, isWalk],
   );
@@ -1141,31 +1142,26 @@ export default function DFloorScene({ floor, lower, upper, walk, view, label, la
         </>
       )}
 
-      {usePhoto ? (
+      {!isWalk && (
         <>
-          <Suspense fallback={null}>
-            <PhotoFloor src={photo!.src} rect={photo!.rect} />
-          </Suspense>
-          {floor.spaces
-            .filter((s) => s.id === hovered)
-            .map((s) => (
-              <Slab key={s.id} pts={s.outline} y={0.02} h={0.005} shadow={false}>
-                <meshBasicMaterial color="#3D7BF5" transparent opacity={0.28} depthWrite={false} />
-              </Slab>
-            ))}
-        </>
-      ) : (
-        <>
-          {floor.spaces
-            .filter((s) => !s.void && s.type !== 'stairs' && s.type !== 'lifts')
-            .map((s) => (
-              <SpaceFloor key={s.id} space={s} hovered={!isWalk && hovered === s.id} holes={pits.filter((r) => holeIn(r, s))} />
-            ))}
-          {pits.map((r, i) => (
-            <PitWell key={i} r={r} />
-          ))}
+          <CutBelow y={-BASE} />
+          {/* the base: solid under the floor, open where the stairs, the ramp opening and the pit go down */}
+          <Slab pts={blockDOutline} y={-BASE} h={BASE - D_SLAB} holes={holes} shadow={false}>
+            <meshStandardMaterial map={conc} color="#A7ACB0" roughness={0.95} />
+          </Slab>
+          <Slab pts={blockDOutline} y={-BASE} h={0.02} shadow={false}>
+            <meshStandardMaterial color="#5A6066" roughness={1} />
+          </Slab>
         </>
       )}
+      {floor.spaces
+        .filter((s) => !s.void && s.type !== 'stairs' && s.type !== 'lifts')
+        .map((s) => (
+          <SpaceFloor key={s.id} space={s} hovered={!isWalk && hovered === s.id} holes={pits.filter((r) => holeIn(r, s))} />
+        ))}
+      {pits.map((r, i) => (
+        <PitWell key={i} r={r} />
+      ))}
       {!isWalk && <HoverTargets floor={floor} onHover={onHover} />}
 
       {(['S', 'N', 'W', 'E'] as FacadeSide[]).map((side) => (
@@ -1190,8 +1186,8 @@ export default function DFloorScene({ floor, lower, upper, walk, view, label, la
         <PartitionWall key={i} p={p} h={inner} ramps={floor.ramps} leaves={isWalk} />
       ))}
       <Columns h={inner} parking={parking} label={label} voids={voids} />
-      {parking && !usePhoto && <Bays cars={cars} label={label} />}
-      {(usePhoto ? [] : walk.arrows ?? []).map((a, i) => (
+      {parking && <Bays cars={cars} label={label} />}
+      {(walk.arrows ?? []).map((a, i) => (
         <Arrow key={i} c={a.c} dir={a.dir} />
       ))}
       {/* EXIT signs over the doors into the stair */}
@@ -1243,7 +1239,7 @@ export default function DFloorScene({ floor, lower, upper, walk, view, label, la
             )),
           ];
         })}
-      {!usePhoto && <Furniture items={[...furniture, ...fire]} finish={defaultFinish} />}
+      <Furniture items={[...furniture, ...fire]} finish={defaultFinish} />
 
       {isWalk && <Ceiling h={storey} holes={ceilingHoles} upper={upper ? upper.z1 - upper.z0 : undefined} duct={parking && storey >= 3.2} />}
 

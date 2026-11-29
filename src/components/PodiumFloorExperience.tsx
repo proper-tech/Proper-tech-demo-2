@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FLOOR_MAX, FLOOR_MIN } from '@/data/building';
+import { ARRIVE_KEY } from '@/lib/arrive';
 import { blockDFloors, blockDLabel, blockDOutline, blockDWalk, getBlockDFloor } from '@/data/blockD';
 import { blockDTours } from '@/data/blockDTour';
 import { podiumTours } from '@/data/podiumTour';
@@ -158,12 +159,18 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   // floors rendered in Blender (block D, podium floors 1 to 3): a 360° tour of photos and the top view
   const pano = isD ? blockDTours[floor] : !tower ? podiumTours[floor] : undefined;
   const dTour = !!pano && view === 'walk';
+  // The 2D plan is drawn over the rendered top view only in block D, where that picture shows the furniture.
+  // Block A's halls are empty, and their top view is one flat grey that hid the plan's rooms and colours.
+  const planPhoto = isD ? pano?.top : undefined;
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });
   const pf = tower ? getRoofFloor(tower) : isD ? getBlockDFloor(floor)! : getPodiumFloor(floor)!;
   const lower = isD ? getBlockDFloor(floor - 1) : undefined;
   // the roof playground (floor 4) has a 360° view you can walk through
   const walkable = !tower && !isD && pf.spaces.some((s) => s.type === 'playground');
   const walking = tour.kind === 'spot';
+  // walking the roof court: its surroundings as the drone's real photograph, as the 3D city, or none (the
+  // complex alone under a plain sky)
+  const [surround, setSurround] = useState<'photo' | 'render' | 'none'>('render');
   // a rendered 360° tour of the floor (public/tour/<id>/index.html), when there is one
   const photoTour = !tower && !isD ? PHOTO_TOURS[floor] : undefined;
   const photo = view === 'photo' && !!photoTour;
@@ -207,8 +214,31 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
         ? t.basement.lead
         : t.podium.lead[pf.floor as 1 | 2 | 3 | 4];
 
+  // Just arrived from the floor picker's flight (it ends with the window faded to the board colour): the
+  // page opens under the same colour and lifts it once the 3D view has drawn, so the flight runs on into
+  // this floor without a cut. For the roof court the flight ends on this page's own opening view.
+  const [cover, setCover] = useState<'on' | 'off' | null>(null);
+  const [drawn, setDrawn] = useState(false);
+  useLayoutEffect(() => {
+    try {
+      const a = JSON.parse(sessionStorage.getItem(ARRIVE_KEY) ?? 'null') as { at: number } | null;
+      if (a && Date.now() - a.at < 8000) setCover('on');
+      sessionStorage.removeItem(ARRIVE_KEY); // once: a later visit opens without the cover
+    } catch {
+      // no storage: no cover
+    }
+  }, []);
+  useEffect(() => {
+    if (cover !== 'on') return;
+    if (drawn) return setCover('off');
+    // a slow 3D view: don't keep a blank screen
+    const id = window.setTimeout(() => setCover('off'), 3000);
+    return () => clearTimeout(id);
+  }, [cover, drawn]);
+
   return (
-    <div className="floor">
+    // the podium shows only its 3D view, the full width (the owner's request); block D keeps its list of rooms
+    <div className={isD ? 'floor' : 'floor is-wide'}>
       <section className={dTour ? 'floor-stage is-tour' : isD && view === 'walk' ? 'floor-stage is-walk' : 'floor-stage'}>
         {pano && dTour && <PanoTour tour={pano} floorLabel={isD ? blockDLabel(floor) : floorName(floor)} />}
         <div className={view === '2d' || photo || dTour ? 'stage-canvas is-hidden' : 'stage-canvas'}>
@@ -227,7 +257,6 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
                 hovered={hovered}
                 onHover={setHovered}
                 hud={hud}
-                photo={pano?.top}
               />
             )
           ) : (
@@ -238,7 +267,8 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
               onHover={(id) => !walking && setHovered(id)}
               onOpen={(s) => !walking && open(s)}
               tour={walkable ? tour : undefined}
-              photo={pano?.top}
+              surround={surround}
+              onReady={() => setDrawn(true)}
             />
           )}
           <div className={`label-layer${walking || view === 'walk' ? ' is-hidden' : ''}`} ref={layer}>
@@ -256,15 +286,15 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
         </div>
         {view === '2d' && (
           <div className="floor-plan">
-            <svg className={pano ? 'plan-svg has-photo' : 'plan-svg'} viewBox={`${b.u0 - 2} ${-b.v1 - 2} ${b.u1 - b.u0 + 4} ${b.v1 - b.v0 + 4}`} role="img">
+            <svg className={planPhoto ? 'plan-svg has-photo' : 'plan-svg'} viewBox={`${b.u0 - 2} ${-b.v1 - 2} ${b.u1 - b.u0 + 4} ${b.v1 - b.v0 + 4}`} role="img">
               <path className="podium-slab" d={path(pf.outline)} />
-              {pano && (
+              {planPhoto && (
                 <image
-                  href={pano.top.src}
-                  x={pano.top.rect[0]}
-                  y={-pano.top.rect[3]}
-                  width={pano.top.rect[2] - pano.top.rect[0]}
-                  height={pano.top.rect[3] - pano.top.rect[1]}
+                  href={planPhoto.src}
+                  x={planPhoto.rect[0]}
+                  y={-planPhoto.rect[3]}
+                  width={planPhoto.rect[2] - planPhoto.rect[0]}
+                  height={planPhoto.rect[3] - planPhoto.rect[1]}
                   preserveAspectRatio="none"
                 />
               )}
@@ -328,6 +358,19 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
           </div>
         </div>
         {view === '3d' && walkable && <TourBar tour={tour} setTour={setTour} spots={ROOF_SPOTS} label={t.tour.label} />}
+        {view === '3d' && walkable && walking && (
+          <div className="segmented surround-switch" role="group" aria-label={t.tour.surround}>
+            <button type="button" aria-pressed={surround === 'photo'} onClick={() => setSurround('photo')}>
+              {t.tour.surroundPhoto}
+            </button>
+            <button type="button" aria-pressed={surround === 'render'} onClick={() => setSurround('render')}>
+              {t.tour.surroundRender}
+            </button>
+            <button type="button" aria-pressed={surround === 'none'} onClick={() => setSurround('none')}>
+              {t.tour.surroundNone}
+            </button>
+          </div>
+        )}
         {view === '3d' && <p className="stage-hint">{walking ? t.tour.lookHint : t.podium.hint}</p>}
         {isD && view === 'walk' && !dTour && (
           <>
@@ -361,65 +404,68 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
             <p className="stage-hint">{t.blockD.walkHint}</p>
           </>
         )}
+        {cover && <div className={`arrive-cover${cover === 'off' ? ' is-off' : ''}`} onTransitionEnd={() => setCover(null)} />}
       </section>
 
-      <aside className="apt-panel">
-        <ul className="unit-list">
-          {listed.map((s) => {
-            const body = (
-              <>
-                <span className="unit-id">{s.no ?? s.tower ?? '↑'}</span>
-                <span className="unit-info">
-                  <b>{spaceName(t, s)}</b>
-                  {detail(s)}
-                </span>
-                {s.tower && <span className="unit-open">{fmt(t.home.openFloor, { n: FLOOR_MIN })}</span>}
-              </>
-            );
-            return (
-              <li key={s.id} className={hovered === s.id ? 'is-hovered' : undefined} onMouseEnter={() => setHovered(s.id)} onMouseLeave={() => setHovered(null)}>
-                {s.tower ? <Link href={towerHref(s)}>{body}</Link> : <div className="is-static">{body}</div>}
-              </li>
-            );
-          })}
-        </ul>
-        {pf.total !== undefined && (
-          <p className="podium-total">
-            {t.podium.total}: <b>{m(pf.total)} m²</b>
-          </p>
-        )}
-        {isD && (
-          <p className="podium-total">
-            {fmt(t.blockD.level, { z: level(pf.z0), h: (pf.z1 - pf.z0).toFixed(1) })}
-            <br />
-            {t.blockD.size}
-          </p>
-        )}
-        <p className="podium-note">{t.podium.source}</p>
-        <nav className="apt-nav">
-          {tower ? (
-            <Link href={`/${locale}/floors/${tower}/${FLOOR_MAX}`}>
-              <span>{t.floor.prev}</span>
-              {FLOOR_MAX}
-            </Link>
-          ) : floor > first ? (
-            <Link href={`/${locale}/floors/${key}/${label(floor - 1)}`}>
-              <span>{t.floor.prev}</span>
-              {label(floor - 1)}
-            </Link>
-          ) : (
-            <span />
+      {isD && (
+        <aside className="apt-panel">
+          <ul className="unit-list">
+            {listed.map((s) => {
+              const body = (
+                <>
+                  <span className="unit-id">{s.no ?? s.tower ?? '↑'}</span>
+                  <span className="unit-info">
+                    <b>{spaceName(t, s)}</b>
+                    {detail(s)}
+                  </span>
+                  {s.tower && <span className="unit-open">{fmt(t.home.openFloor, { n: FLOOR_MIN })}</span>}
+                </>
+              );
+              return (
+                <li key={s.id} className={hovered === s.id ? 'is-hovered' : undefined} onMouseEnter={() => setHovered(s.id)} onMouseLeave={() => setHovered(null)}>
+                  {s.tower ? <Link href={towerHref(s)}>{body}</Link> : <div className="is-static">{body}</div>}
+                </li>
+              );
+            })}
+          </ul>
+          {pf.total !== undefined && (
+            <p className="podium-total">
+              {t.podium.total}: <b>{m(pf.total)} m²</b>
+            </p>
           )}
-          {!tower && floor < last ? (
-            <Link href={`/${locale}/floors/${key}/${label(floor + 1)}`}>
-              <span>{t.floor.next}</span>
-              {label(floor + 1)}
-            </Link>
-          ) : (
-            <span />
+          {isD && (
+            <p className="podium-total">
+              {fmt(t.blockD.level, { z: level(pf.z0), h: (pf.z1 - pf.z0).toFixed(1) })}
+              <br />
+              {t.blockD.size}
+            </p>
           )}
-        </nav>
-      </aside>
+          <p className="podium-note">{t.podium.source}</p>
+          <nav className="apt-nav">
+            {tower ? (
+              <Link href={`/${locale}/floors/${tower}/${FLOOR_MAX}`}>
+                <span>{t.floor.prev}</span>
+                {FLOOR_MAX}
+              </Link>
+            ) : floor > first ? (
+              <Link href={`/${locale}/floors/${key}/${label(floor - 1)}`}>
+                <span>{t.floor.prev}</span>
+                {label(floor - 1)}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {!tower && floor < last ? (
+              <Link href={`/${locale}/floors/${key}/${label(floor + 1)}`}>
+                <span>{t.floor.next}</span>
+                {label(floor + 1)}
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        </aside>
+      )}
     </div>
   );
 }
