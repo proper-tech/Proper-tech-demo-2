@@ -671,16 +671,16 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     let p1: Vector3, p2: Vector3, p3: Vector3, t3: Vector3;
     const court = to.tower === 'A' ? podiumFloors.find((f) => f.floor === to.floor && f.spaces.some((x) => x.type === 'playground')) : undefined;
     if (court) {
-      // the roof court: not through a window but down from above, onto the view its floor page opens with
-      // (PodiumScene's home: the floor's centre seen from (48, 70, 62) times its size), so the page carries
-      // straight on from the flight
-      const fb = bounds(court.outline);
-      const k = Math.max(0.4, Math.max(fb.u1 - fb.u0, fb.v1 - fb.v0) / 63);
-      t1.set((fb.u0 + fb.u1) / 2, court.z0, -(fb.v0 + fb.v1) / 2);
+      // the roof court: not through a window but straight in and down onto the court itself, from the
+      // east or the west (whichever side the camera is on), between the towers, over their tops on the way
+      const pb = bounds((court.spaces.find((x) => x.type === 'playground') ?? court).outline);
+      t1.set((pb.u0 + pb.u1) / 2, court.z0, -(pb.v0 + pb.v1) / 2);
       t3 = t1.clone();
-      p3 = t1.clone().add(new Vector3(48 * k, 70 * k, 62 * k));
-      p2 = p3.clone();
-      p1 = t1.clone().add(new Vector3(48 * k, 70 * k, 62 * k).multiplyScalar(1.5));
+      const side = Math.sign(camera.position.x - t1.x) || 1;
+      p3 = t1.clone().add(new Vector3(side * 14, 13, 0));
+      p2 = t1.clone().add(new Vector3(side * 24, 22, 0));
+      p1 = new Vector3().lerpVectors(camera.position, p2, 0.5);
+      p1.y = Math.max(p1.y, 62); // above the towers (about 55 m) while crossing
     } else if (to.tower === 'B' || to.tower === 'C') {
       // square on to the nearest facade of the plate
       const t = towerPlate(to.tower);
@@ -807,8 +807,8 @@ function ZoomIn({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
     if (controls) controls.target.copy(target);
     camera.lookAt(target);
     if (z.roof) {
-      // onto the floor page's own lens (PodiumScene: 38 degrees); no glass to pass through
-      camera.fov = MathUtils.lerp(z.f0, 38, smooth(z.k));
+      // no glass to pass through: the lens just eases to a natural one for the court
+      camera.fov = MathUtils.lerp(z.f0, 45, smooth(z.k));
     } else {
       camera.fov = MathUtils.lerp(z.f0, 30, a) + 14 * b + 10 * c * c;
       // close to the glass the near plane must not cut it away before the camera reaches it
