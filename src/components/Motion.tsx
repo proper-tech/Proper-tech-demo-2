@@ -46,10 +46,11 @@ export function Motion() {
     const film = document.querySelector<HTMLVideoElement>('.story-film');
     const toggle = document.querySelector<HTMLButtonElement>('.story-toggle');
     if (story && film) {
-      const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      // Only data saving or a 2G link keeps the still: Chrome's effectiveType is a rough guess that often says "3g"
-      // on ordinary Wi-Fi, and skipping on it left the film unplayed for visitors with a perfectly good connection.
-      const thrifty = !!conn && (conn.saveData === true || /2g/.test(conn.effectiveType ?? ''));
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      // Only the visitor's own data-saving setting keeps the still. Chrome's effectiveType is a rough guess that swings
+      // from "4g" to "3g" or even "slow-2g" on the same fast connection (seen on localhost), and skipping on it left
+      // the film unplayed for visitors with a perfectly good one; on a really slow link the still simply stays longer.
+      const thrifty = conn?.saveData === true;
       let paused = false; // by the visitor
       let seen = true;
       const run = () => {
