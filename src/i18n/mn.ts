@@ -243,6 +243,9 @@ const mn: Dict = {
     points: ['Х', 'ЗҮ', 'З', 'ЗӨ', 'Ө', 'БӨ', 'Б', 'БҮ'],
   },
   tour: {
+    surroundPhoto: 'Бодит зураг',
+    surroundRender: '3D рендер',
+    surround: 'Эргэн тойрон',
     label: '360° аялал',
     street: '360° гудамжны харагдац',
     exit: 'Барилга руу буцах',

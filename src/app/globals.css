@@ -988,6 +988,14 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   color: var(--ink);
 }
 
+/* Walking the roof court: its surroundings as the real photograph or the 3D city, bottom right over the view. */
+.surround-switch {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: 1rem;
+  z-index: 11;
+}
+
 .stage-hint {
   white-space: nowrap;
   overflow: hidden;

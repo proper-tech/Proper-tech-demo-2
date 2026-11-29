@@ -236,6 +236,9 @@ const zh: Dict = {
     points: ['北', '东北', '东', '东南', '南', '西南', '西', '西北'],
   },
   tour: {
+    surroundPhoto: '实景照片',
+    surroundRender: '3D 渲染',
+    surround: '周边',
     label: '360° 游览',
     street: '360° 街景',
     exit: '返回建筑',

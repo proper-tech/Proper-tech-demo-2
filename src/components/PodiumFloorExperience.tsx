@@ -163,6 +163,8 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   // the roof playground (floor 4) has a 360° view you can walk through
   const walkable = !tower && !isD && pf.spaces.some((s) => s.type === 'playground');
   const walking = tour.kind === 'spot';
+  // walking the roof court: its surroundings as the drone's real photograph or as the 3D city
+  const [surround, setSurround] = useState<'photo' | 'render'>('render');
   // a rendered 360° tour of the floor (public/tour/<id>/index.html), when there is one
   const photoTour = !tower && !isD ? PHOTO_TOURS[floor] : undefined;
   const photo = view === 'photo' && !!photoTour;
@@ -259,6 +261,7 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
               onHover={(id) => !walking && setHovered(id)}
               onOpen={(s) => !walking && open(s)}
               tour={walkable ? tour : undefined}
+              surround={surround}
               photo={pano?.top}
               onReady={() => setDrawn(true)}
             />
@@ -350,6 +353,16 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
           </div>
         </div>
         {view === '3d' && walkable && <TourBar tour={tour} setTour={setTour} spots={ROOF_SPOTS} label={t.tour.label} />}
+        {view === '3d' && walkable && walking && (
+          <div className="segmented surround-switch" role="group" aria-label={t.tour.surround}>
+            <button type="button" aria-pressed={surround === 'photo'} onClick={() => setSurround('photo')}>
+              {t.tour.surroundPhoto}
+            </button>
+            <button type="button" aria-pressed={surround === 'render'} onClick={() => setSurround('render')}>
+              {t.tour.surroundRender}
+            </button>
+          </div>
+        )}
         {view === '3d' && <p className="stage-hint">{walking ? t.tour.lookHint : t.podium.hint}</p>}
         {isD && view === 'walk' && !dTour && (
           <>
