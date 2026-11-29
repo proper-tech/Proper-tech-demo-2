@@ -168,7 +168,7 @@ export function ApartmentExperience({ unit }: { unit: Unit }) {
       </section>
 
       <aside className="apt-panel">
-        <UnitActions subject={fmt(t.apt.title, { id: unit.id })} />
+        <UnitActions subject={fmt(t.apt.title, { id: unit.id })} apt={unit.id} />
         <section>
           <h2>{t.apt.tabRooms}</h2>
           <table className="rooms">

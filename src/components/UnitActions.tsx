@@ -51,7 +51,7 @@ const MoreIcon = () => (
   </svg>
 );
 
-export function UnitActions({ subject }: { subject: string }) {
+export function UnitActions({ subject, apt }: { subject: string; apt?: string }) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
@@ -106,7 +106,8 @@ export function UnitActions({ subject }: { subject: string }) {
     }
   };
 
-  const book = SALES_PHONE ? `tel:${SALES_PHONE.replace(/\s/g, '')}` : `/${locale}#contact`;
+  // the call-back form on the home page, with the apartment filled in when there is one (CallbackForm reads ?apt=)
+  const book = SALES_PHONE ? `tel:${SALES_PHONE.replace(/\s/g, '')}` : `/${locale}${apt ? `?apt=${apt}` : ''}#contact`;
   const u = encodeURIComponent(url);
   const text = encodeURIComponent(title);
 

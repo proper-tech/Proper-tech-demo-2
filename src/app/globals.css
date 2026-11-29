@@ -2516,6 +2516,400 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   justify-self: start;
 }
 
+/* Project information (app/[locale]/info): the complex in text, figures and tables, on the model board. No
+   amber, since nothing here is an action. Sections stack on phones and sit side by side on a desktop. */
+
+.info-page {
+  display: grid;
+  gap: clamp(3rem, 7vw, 6rem);
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 3vw, 2.5rem) clamp(3rem, 6vw, 5rem);
+}
+
+.info-kicker {
+  margin-bottom: 1rem;
+  color: var(--stone);
+  font-size: 0.8125rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.info-head h1 {
+  max-width: 18ch;
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.info-head .lead {
+  max-width: 44rem;
+  margin-top: 1.25rem;
+}
+
+.info-by {
+  margin-top: 1rem;
+  color: var(--stone);
+  font-size: 0.9375rem;
+}
+
+.info-section h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+.info-section h2 + .lead {
+  margin-top: 0.75rem;
+}
+
+.info-massing,
+.info-two {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+@media (min-width: 60rem) {
+  .info-massing {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+  }
+
+  .info-two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.info-massing figure {
+  margin: 0;
+}
+
+.info-massing img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.info-massing figcaption {
+  margin-top: 0.5rem;
+  color: var(--stone);
+  font-size: 0.8125rem;
+}
+
+.info-legend {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.info-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.info-legend span {
+  flex: none;
+  width: 1.5rem;
+  height: 0.9rem;
+  border: 1px solid rgb(20 35 59 / 0.25);
+  border-radius: 0.2rem;
+}
+
+/* one card per block, as many to a row as fit */
+.info-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.info-blocks li {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+
+.info-blocks h3 {
+  font-size: 1.25rem;
+}
+
+.info-dims {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--stone);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.info-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem 2rem;
+  margin: 1.5rem 0 0;
+}
+
+/* nine figures: rows of three on a wide screen */
+@media (min-width: 48rem) {
+  .info-figures {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.info-figures div {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.info-figures dt {
+  color: var(--stone);
+  font-size: 0.875rem;
+}
+
+.info-figures dd {
+  margin: 0.25rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.info-figures small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--stone);
+  font-family: var(--body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.info-table {
+  width: 100%;
+  margin-top: 1.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.info-table caption {
+  padding-bottom: 0.5rem;
+  color: var(--stone);
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.info-table th,
+.info-table td {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.info-table th {
+  padding-right: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.info-table td {
+  font-weight: 600;
+  text-align: right;
+}
+
+.info-source {
+  max-width: 48rem;
+}
+
+/* Home: the close. The building in three numbers in light display type, and a call-back form, on the
+   footer's ink so the two read as one dark ending. Amber stays on the button alone. */
+
+.callback {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+  align-items: start;
+  padding: clamp(4rem, 9vw, 8rem) clamp(1rem, 4vw, 4rem) clamp(3rem, 6vw, 5rem);
+  background: var(--ink);
+  color: #c8d2df;
+}
+
+@media (min-width: 60rem) {
+  .callback {
+    grid-template-columns: 1.15fr minmax(22rem, 0.85fr);
+    max-width: 84rem;
+    margin-inline: auto;
+    /* the ink reaches the window's edges past the centred content */
+    box-shadow: 0 0 0 100vmax var(--ink);
+    clip-path: inset(0 -100vmax);
+  }
+}
+
+.callback-kicker {
+  margin-bottom: 1.25rem;
+  color: #8e9bab;
+  font-size: 0.8125rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.callback h2 {
+  color: var(--paper);
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.callback .lead {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  color: #c8d2df;
+}
+
+/* always one row of three; the labels wrap under their number instead */
+.callback-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: clamp(1.5rem, 3vw, 2rem);
+  border-top: 1px solid rgb(200 210 223 / 0.18);
+}
+
+/* the number first, its label under it, so the numbers line up however many lines a label takes */
+.callback-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.callback-stats dd {
+  order: -1;
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.callback-stats dt {
+  color: #8e9bab;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.callback-card {
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid rgb(200 210 223 / 0.18);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.callback-form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.callback-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.callback-form label > span {
+  color: #8e9bab;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* fields as a line to write on */
+.callback-form input:not([type='checkbox']) {
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-bottom: 1px solid rgb(200 210 223 / 0.35);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper);
+  font-size: 1.125rem;
+}
+
+.callback-form input::placeholder {
+  color: #5f6d80;
+}
+
+.callback-form input:not([type='checkbox']):focus-visible {
+  outline: none;
+  border-bottom-color: var(--paper);
+  box-shadow: 0 1px 0 var(--paper);
+}
+
+.callback-form input[aria-invalid='true'] {
+  border-bottom-color: #ff9d8f;
+}
+
+.callback-form .callback-consent {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.callback-form .callback-consent > span {
+  color: #c8d2df;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.callback-consent input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  accent-color: var(--amber);
+}
+
+.callback-consent input[aria-invalid='true'] {
+  outline: 2px solid #ff9d8f;
+  outline-offset: 2px;
+}
+
+.callback-error {
+  min-height: 1.25rem;
+  margin-top: -0.75rem;
+  color: #ff9d8f;
+  font-size: 0.875rem;
+}
+
+.callback-form .pill {
+  justify-self: start;
+  gap: 0.6rem;
+}
+
+.callback-form .pill:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.callback-done {
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 300;
+  line-height: 1.25;
+}
+
 /* Home: footer */
 
 .site-footer {
@@ -3307,6 +3701,60 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
   transform: scale(1.06);
 }
 
+/* A card's hover clip (HoverClip) lies exactly over its picture and shows only while it plays, fading in. On
+   an explore card it starts on the very frame the still shows and zooms with it. */
+.hover-clip {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.5s ease,
+    transform 1.2s var(--ease-out);
+}
+
+[data-playing] .hover-clip {
+  opacity: 1;
+}
+
+.explore-card:hover .hover-clip {
+  transform: scale(1.06);
+}
+
+/* On an apartment type the furnished plan gives way to life in the apartment: the clip covers the plan box,
+   with a small label saying the scene is illustrative, not a photograph. */
+.type-plan {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.type-plan .hover-clip {
+  z-index: 1;
+}
+
+.type-life-label {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(10 20 38 / 0.7);
+  color: #fff;
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+[data-playing] .type-life-label {
+  opacity: 1;
+}
+
 .explore-body {
   position: absolute;
   left: 0;
@@ -3349,36 +3797,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
   background: var(--amber-soft);
 }
 
-/* contact: the close, centred */
-.contact {
-  display: grid;
-  justify-items: center;
-  padding: clamp(4rem, 9vw, 8rem) clamp(1rem, 3vw, 2.5rem);
-  border-top: 1px solid var(--line);
-  text-align: center;
-}
-
-.contact > div {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-}
-
-.contact h2 {
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-}
-
-.contact-lines {
-  display: grid;
-  gap: 0.3rem;
-  margin: 0.5rem 0 1rem;
-  padding: 0;
-  list-style: none;
-  font-size: 1.125rem;
-}
-
 /* on phones the rail keeps its points, not its words; each point is still a link to tap */
 @media (max-width: 40rem) {
   .hud-rail a {
@@ -3413,11 +3831,10 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
   }
 }
 
-/* on a desktop screen every section is exactly one screen under the header, its main picture (map, photo
+/* on a desktop screen every section is exactly one screen under the header, its main picture (photo
    cards, plans, site plan) taking whatever height the heading leaves; phones and short windows keep the
    flowing layout */
 @media (min-width: 60rem) and (min-height: 40rem) {
-  .home .location,
   .home .explore,
   .home .layouts,
   .home .site,
@@ -3426,7 +3843,6 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
     min-height: 0;
   }
 
-  .home .location,
   .home .explore,
   .home .layouts {
     display: flex;
@@ -3435,24 +3851,35 @@ html.js-motion .story-leg .chapter-caption.rv:not(.is-in)::before {
     padding-block: clamp(1.5rem, 4vh, 3rem);
   }
 
-  .home .location .centre-head,
   .home .explore .centre-head,
   .home .layouts .centre-head {
     flex: none;
     margin-bottom: clamp(1rem, 3vh, 2.25rem);
   }
 
-  .home .location-map {
-    flex: 1 1 auto;
-    width: 100%;
+  /* Two pictures share the explore screen: the window-views band and the row of cards split the height the
+     heading leaves, each with a floor, and the section grows past one screen rather than crush either (the
+     band's own min-height alone left the cards 84 px on a 900 px screen). */
+  .home .explore {
     height: auto;
+    min-height: calc(100svh - var(--header));
+  }
+
+  /* exactly as tall as its own text, whatever the language (its overflow: hidden would make min-height: auto
+     zero, so the basis does it); the cards below take the rest */
+  .home .views-band {
+    flex: none;
     min-height: 0;
   }
 
+  .home .views-band-body {
+    padding: clamp(1.25rem, 3vh, 2.5rem) clamp(1.5rem, 3vw, 3rem);
+  }
+
   .home .explore-cards {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     width: 100%;
-    min-height: 0;
+    min-height: 14rem;
   }
 
   .home .explore-cards > li {
@@ -4356,125 +4783,6 @@ html.js-motion .fx.rv.is-in {
 .has-full-stage,
 .has-full-stage body {
   overflow: hidden;
-}
-
-/* ==== Location: a flight over the city map onto the complex (LocationMap.tsx) ==== */
-
-.location {
-  padding: clamp(4rem, 8vw, 7rem) clamp(1rem, 4vw, 3rem);
-  background: var(--paper);
-}
-
-.location-map {
-  position: relative;
-  max-width: 1280px;
-  height: min(72vh, 680px);
-  min-height: 460px;
-  margin: 0 auto;
-  border-radius: 24px;
-  overflow: hidden;
-  background: var(--board);
-  box-shadow: 0 30px 70px rgb(20 35 59 / 0.18);
-}
-
-.location-canvas {
-  /* maplibre makes its container position: relative, so size it outright */
-  width: 100%;
-  height: 100%;
-}
-
-.location-actions {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  right: 3.5rem; /* clear of the zoom buttons on the right */
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap; /* on a phone the two buttons stack instead of running off the map */
-  gap: 0.5rem;
-  pointer-events: none; /* the empty part of the row doesn't block the map... */
-}
-
-.location-actions > * {
-  pointer-events: auto; /* ...the buttons themselves still do */
-}
-
-@media (max-width: 40rem) {
-  .location-actions .pill {
-    min-height: 40px;
-    padding: 0 1rem;
-    font-size: 0.875rem;
-  }
-}
-
-.location-actions .pill:not(.pill-primary) {
-  background: rgb(255 255 255 / 0.92);
-}
-
-/* name tags over the places */
-.map-tag {
-  display: grid;
-  justify-items: center;
-  padding: 0.35rem 0.7rem;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 6px 16px rgb(20 35 59 / 0.25);
-  white-space: nowrap;
-  opacity: 0.7;
-  transform-origin: bottom center;
-  transition: opacity 0.3s, background 0.3s, color 0.3s;
-  pointer-events: none;
-}
-
-.map-tag::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  background: inherit;
-  transform: translateX(-50%) rotate(45deg);
-  z-index: -1;
-}
-
-.map-tag b {
-  font-size: 0.85rem;
-}
-
-.map-tag span {
-  font-size: 0.7rem;
-  color: var(--stone);
-}
-
-.map-tag.is-on {
-  opacity: 1;
-}
-
-.map-tag-place.is-on {
-  background: var(--sky);
-  color: var(--paper);
-}
-
-/* places close to the complex: not over the whole city, where they would pile up on it (visibility, as
-   MapLibre sets the markers' opacity itself on a tilted map) */
-.location-canvas:not([data-step]) .map-tag-near,
-.location-canvas[data-step="city"] .map-tag-near {
-  visibility: hidden;
-}
-
-.map-tag-place.is-on span {
-  color: #dbe6fb;
-}
-
-.map-tag-sebotse {
-  background: var(--amber);
-  opacity: 1;
-}
-
-.map-tag-sebotse b {
-  font-size: 1rem;
 }
 
 /* The finder over the lift panel (FloorPicker): bedrooms and sunlight, as chips on the dark column. A floor
