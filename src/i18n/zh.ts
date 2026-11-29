@@ -276,6 +276,8 @@ const zh: Dict = {
   home: {
     details: '楼栋详情',
     detailsClose: '收起详情',
+    siteOnly: '仅看项目',
+    withCity: '显示周边',
     projectFull: 'Sebotse 商业与住宅综合体',
     address: '乌兰巴托市青格尔泰区第6分区',
     sheetProject: '项目',

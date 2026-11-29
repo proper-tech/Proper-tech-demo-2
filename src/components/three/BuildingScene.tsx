@@ -61,6 +61,8 @@ interface Props {
   /** A floor that was just picked: the camera flies in to it, then onZoomed is called. */
   zoomTo?: FloorKey | null;
   onZoomed?: () => void;
+  /** Show the city round the site (default); off, the complex stands alone on its own streets. */
+  surroundings?: boolean;
 }
 
 const MODEL_URL = '/models/complex.glb';
@@ -234,10 +236,11 @@ const TREE_FIX: Record<string, [number, number, number]> = {
   Env_Tree_08: [0, 0, 0], // between the buildings: no room for it
 };
 
-function Environment() {
+function Environment({ alone = false }: { alone?: boolean }) {
   const { scene, animations } = useGLTF(ENV_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
-  useTraffic(scene);
+  // the complex alone: only the cars on the site's own stretch of street
+  useTraffic(scene, alone ? 95 : null);
   // Compiled off-screen first (against the live scene's lights), then shown: adding it straight
   // away compiled all its materials in one frame, a visible hitch.
   const { gl, camera, scene: world } = useThree();
@@ -319,7 +322,7 @@ function Environment() {
 // same address would show visitors the old city for that long
 const noRaycast = () => {};
 
-function City() {
+function City({ show = true }: { show?: boolean }) {
   const { scene } = useGLTF(CITY_URL, DRACO_URL);
   const env = useGLTF(ENV_URL, DRACO_URL).scene;
   const gl = useThree((s) => s.gl);
@@ -355,12 +358,13 @@ function City() {
   }, []);
   return (
     <>
-      <primitive object={scene} />
+      {/* hidden, not unmounted, when only the complex is wanted: back at once on the next press */}
+      <primitive object={scene} visible={show} />
       {/* below the streets (+0.02) and the site model (0) */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.15} receiveShadow raycast={noRaycast} material={ground}>
         <planeGeometry args={[3000, 3000]} />
       </mesh>
-      <CityTrees blockers={blockers} />
+      {show && <CityTrees blockers={blockers} />}
     </>
   );
 }
@@ -1061,7 +1065,7 @@ function LiftOut({ to, onDone }: { to: FloorKey; onDone?: () => void }) {
   );
 }
 
-export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRotate, layer, tour, sun, onReady, onProgress, zoomTo, onZoomed, active = true }: Props) {
+export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRotate, layer, tour, sun, onReady, onProgress, zoomTo, onZoomed, active = true, surroundings = true }: Props) {
   const hoverAnchor = useMemo<Anchor[]>(() => {
     if (!hovered || hovered.floor === 0) return [];
     const p = floorPoint(hovered);
@@ -1115,8 +1119,9 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
               paint; the sky you see stays the Sun component's dome. A day photo: dimmed in the evening,
               so the facades go dark and the lit windows carry */}
           <Reflections intensity={0.6 * (1 - 0.75 * nightFactor(sun.elevation))} />
-          <Environment />
-          <City />
+          <Environment alone={!(surroundings || tour.kind === 'spot')} />
+          {/* the city round the site; the street view always has it */}
+          <City show={surroundings || tour.kind === 'spot'} />
         </Suspense>
       )}
       {/* the loading bar only listens until the buildings are in: the street, loading after,
