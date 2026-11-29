@@ -32,6 +32,10 @@ export interface PanoTourData {
   top: { src: string; rect: [number, number, number, number] };
   /** Camera height above the floor. */
   eye: number;
+  /** A fingerprint of the published pictures (tourVersions.json, written by interior/tools/publish_blockd.py). The
+   *  pictures keep their names when a floor is rendered again and are cached for a day, so it goes on their addresses
+   *  as ?v=, and a new render shows at once. */
+  version?: string;
 }
 
 const door = (u: number, v: number): [number, number, number] => [u, v, 1.1];

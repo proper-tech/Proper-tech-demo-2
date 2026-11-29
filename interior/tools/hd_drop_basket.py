@@ -1,4 +1,5 @@
-"""Take the wicker basket off plan F's kitchen worktop in the photographic tours (and so off plan A's, its mirror).
+"""Mend the kitchen baskets in the photographic tours: the basket stuck in the fridge unit in plan F (and A, its
+mirror), and the cutting board that runs through the basket in plans D and E (and C and B, their mirrors).
 
 upgrade_dress.py put a basket on the worktop corner next to the tall fridge unit, and in F it went half into the
 unit's side. The repainted photos (interior/hd/F/kitchen*.jpg) kept it, so the HD tour showed a basket cut by the
@@ -10,8 +11,15 @@ the basket out of the photos:
   patch takes the photo's shading;
 - a Poisson blend (OpenCV's seamless clone) hides the edge.
 
+In D and E the basket stands in front of a cutting board leaning on the wall, and the board runs through it. Taking
+the basket out there would mean drawing the hob, the board and the wall it hides (in D it sits half on the hob), so
+the board goes instead: above the basket's rim all of it, below the rim only the wood showing between the wicker
+strands (warm and smooth, where wicker is busy). The tiled wall comes back with its own grain, copied from beside
+or above the board so the joints line up, under the light of the wall round it.
+
 Run from the repository root, one of:
     python3 -I interior/tools/hd_drop_basket.py public      mend public/tour-hd/F and A in place
+    python3 -I interior/tools/hd_drop_basket.py boards      take the boards out of public/tour-hd/D, C, E and B
     python3 -I interior/tools/hd_drop_basket.py files <neutral.jpg> [<scheme.jpg> ...]
                                                             mend repainted sources (interior/hd/F/kitchen*.jpg)
 In place, each mended photo is written as hd_tours.mjs writes it (hi 4096, lo 1280 and thumb 384 px WebP at quality
@@ -177,8 +185,110 @@ def mend_files(files):
         print('mended', f)
 
 
+# --------------------------------------------------------------------------------- the boards in D and E
+# Each plan's board: its rectangle (x0, x1, y0, y1) in the full-size photo, the basket's rim in front of it (a line
+# from left to right; below it the basket hides the board), where the basket stops (x), and where the wall's grain
+# comes from: `shift` (dx, dy) to a clean stretch of the same tiles.
+BOARDS = {
+    'D': dict(rect=(1334, 1506, 1105, 1302), rim=((1330, 1242), (1507, 1192), (1530, 1186)), x_end=9999, shift=(0, -58)),
+    'E': dict(rect=(3564, 3668, 1089, 1223), rim=((3561, 1172), (3641, 1162)), x_end=3627, shift=(150, 0)),
+}
+MIRRORS = {'D': 'C', 'E': 'B'}
+
+
+def board_mask(a, rect, rim, x_end, pad=24):
+    """The board's pixels round rect: all of it above the rim, and below the rim (left of x_end, where the basket
+    is) only the warm, smooth wood between the strands, so the wicker in front of it stays."""
+    x0, x1, y0, y1 = rect
+    c = a[y0 - pad:y1 + pad, x0 - pad:x1 + pad].astype(int)
+    r, b = c[..., 0], c[..., 2]
+    lum = c.mean(-1)
+    yy, xx = np.mgrid[0:lum.shape[0], 0:lum.shape[1]]
+    X, Y = xx + x0 - pad, yy + y0 - pad
+    rx, ry = zip(*rim)
+    below = (Y > np.interp(X, rx, ry)) & (X < x_end)
+    inside = (X >= x0 - 3) & (X <= x1 + 3) & (Y >= y0 - 3) & (Y <= y1)
+    l32 = lum.astype(np.float32)
+    sd = np.sqrt(np.maximum(cv2.blur(l32 * l32, (7, 7)) - cv2.blur(l32, (7, 7)) ** 2, 0))
+    wood = (r - b > 50) & (lum > 60) & (sd < 9)
+    return (inside & (~below | wood)).astype(np.uint8), (x0 - pad, y0 - pad)
+
+
+def wall_fill(a, m, at, shift):
+    """The masked pixels painted as the wall behind: the light carried in from the wall round the hole (not from the
+    wicker or the hob below it), the grain copied from `shift` away; a soft edge, not a Poisson blend, because a
+    blend would bleed the wicker along the hole's lower edge into it."""
+    ox, oy = at
+    H, W = m.shape
+    sx, sy = shift
+    big = a[oy - 200:oy + H + 200, ox - 300:ox + W + 300].astype(np.float32)
+    t = np.zeros(big.shape[:2], bool)
+    t[200:200 + H, 300:300 + W] = m > 0
+    hp = big - _mblur(big, ~t, 6)
+    hp[t] = 0
+    ys, xs = np.nonzero(t)
+    if sy < 0 and sx == 0:
+        # from above, a row at a time, so a hole taller than the shift copies from what it has just filled
+        for row in np.unique(ys):
+            cols = xs[ys == row]
+            hp[row, cols] = hp[row + sy, cols]
+        src = hp[ys, xs]
+    else:
+        src = hp[ys + sy, xs + sx]
+        src[big[ys + sy, xs + sx].mean(-1) < 90] = 0   # no grain from the hob or the wicker
+    o = np.zeros_like(big)
+    o[ys, xs] = src
+    known = ~t & (big.mean(-1) > 55) & (big[..., 0] - big[..., 2] < 45)   # the wall: not the wicker, not the wood
+    base = _mblur(big, known, 3).clip(0, 255).astype(np.uint8)
+    low = cv2.inpaint(base, (~known).astype(np.uint8), 9, cv2.INPAINT_TELEA).astype(np.float32)
+    low = _mblur(low, np.ones(t.shape, bool), 4)
+    res = big.copy()
+    res[t] = np.clip(low[t] + o[t], 0, 255)
+    alpha = np.where(t, 1.0, cv2.GaussianBlur(t.astype(np.float32), (0, 0), 1.2))[..., None]
+    out = a.copy()
+    out[oy - 200:oy + H + 200, ox - 300:ox + W + 300] = (res * alpha + big * (1 - alpha)).clip(0, 255).astype(np.uint8)
+    return out
+
+
+def drop_board(a, plan):
+    spec = BOARDS[plan]
+    m, at = board_mask(a, spec['rect'], spec['rim'], spec['x_end'])
+    return wall_fill(a, m, at, spec['shift'])
+
+
+def mend_boards():
+    for plan, mirror in MIRRORS.items():
+        pics = []
+        for p in (plan, mirror):
+            path = os.path.join('public', 'tour-hd', p, 'index.html')
+            html = open(path, encoding='utf-8').read()
+            pt, panos, b, baked = _tables(html)
+            entries = _entries(panos, baked)
+            if p == plan:
+                pics = [drop_board(np.array(Image.open('public' + e['hi']).convert('RGB')), plan) for e in entries]
+                out = pics
+            else:
+                out = [mirrored(x) for x in pics]
+            old = []
+            for e, x in zip(entries, out):
+                old += [e['hi'], e['lo'], e['thumb']]
+                e['hi'] = _emit(p, _webp(x, 4096, 2048))
+                e['lo'] = _emit(p, _webp(x, 1280, 640))
+                e['thumb'] = _emit(p, _webp(x, 384, 192))
+            html = html[:pt.start(1)] + json.dumps(panos) + html[pt.end(1):]
+            b = re.search(r'window\.__BAKED__ = (\{.*?\});</script>', html, re.S)
+            html = html[:b.start(1)] + json.dumps(baked) + html[b.end(1):]
+            open(path, 'w', encoding='utf-8').write(html)
+            for url in old:
+                if url not in html:
+                    os.remove('public' + url)
+            print(f'public/tour-hd/{p}: kitchen, {len(entries)} photos mended')
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'public':
         mend_public()
+    elif sys.argv[1] == 'boards':
+        mend_boards()
     else:
         mend_files(sys.argv[2:])

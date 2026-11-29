@@ -70,7 +70,20 @@ of `src/data/podium.ts`; `A<floor>_cams.json` holds the 6 tour stops (site metre
 
 Rebuild: `python3 -I interior/tools/build_podium2.py interior/F.blend none interior <2|3>`.
 
-## Block A, 1st floor (podium ground floor) — `A1.blend`
+## Block A, 1st floor as an empty hall to let — `A1.blend` — Монгол заавар
+
+At the owner's request floor 1 is shown like floors 2 and 3: the entrance hall 101 with its escalators and shop 102 as
+one empty hall to let, with no shelving, tills, chillers or stands. `tools/build_podium1.py` builds it from the
+supermarket scene's own architecture (`build_a1_arch.py`) and escalators (the start of `build_a1_fit.py`), with the
+floors above's thin glass and a white ceiling; the real street goes in at render time (`tools/add_city.py`, which on
+the ground floor also leaves out the street trees whose crowns would grow through the podium).
+
+1. Рендер: `interior\render_a2.bat 1` (эсвэл аргументгүй: 1, 2, 3 гурвууланг). Зургууд `interior\renders\A1`.
+2. Сайтад тавина: `python3 -I interior/tools/publish_blockd.py . A1` → `public/tour-a/1`.
+
+Rebuild: `python3 -I interior/tools/build_podium1.py interior/F.blend none interior`.
+
+## Block A, 1st floor as a supermarket (no longer on the site) — `A1.blend` before build_podium1.py
 
 The hall, escalators and supermarket of the podium's ground floor, for the 360° tour at
 `/floors/A/1` (button «360° аялал»). Built entirely by script from the site data, so it can be rebuilt:
@@ -169,6 +182,14 @@ lettering) and blended in with `... interior/hd/outside/B-NN.jpg <repainted.png>
 `hd_tours.mjs` publishes it to `public/tour-hd/outside/` and the tours use it in their windows instead of the
 photo; the views pages keep the real one. The colour masks, top views and plans still come from `public/tour/<plan>/img/`, so rebuild the HD tours after the
 rendered ones are republished. Evening pictures, where a tour has them, are the renders.
+
+Three more mends of the published HD photos, each a script that rewrites the photos and masks in place (new names, so
+cached copies go stale) and is to be run again after the HD tours are rebuilt:
+- `python3 -I interior/tools/hd_drop_basket.py boards`: in D and E (and C, B) the cutting board leaning on the wall
+  ran through the basket in front of it; the board is taken out, the basket stays.
+- `python3 -I interior/tools/hd_drop_signs.py public`: the door plates ("WC D2") are painted out of every plan.
+- `python3 -I interior/tools/hd_window_fit.py public`: the window masks are cut back to the photos' own white glass,
+  so the view outside no longer spills onto the sills and curtains (the repaint moved the windows a little).
 
 Plan F's kitchen (and A's) had a wicker basket half inside the tall fridge unit in every repainted photo
 (`upgrade_dress.py` placed props by a guessed radius; it now checks each prop's real footprint against the tall

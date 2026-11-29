@@ -253,11 +253,10 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
   return <primitive object={garden} position={[-cu, -z0 + 0.03, cv]} />;
 }
 
-/** Floors with a furnished interior modelled in Blender (the scene of their 360° tour, exported by
- *  interior/tools/export_a1_web.py) and the spaces it draws: hall, supermarket and escalators. */
-const INTERIORS: Partial<Record<number, { url: string; spaces: string[] }>> = {
-  1: { url: '/models/interior/A1.glb', spaces: ['101', '102', 'escalators'] },
-};
+/** Floors with a furnished interior modelled in Blender (exported by interior/tools/export_a1_web.py) and the
+ *  spaces it draws. None at present: floor 1's supermarket model gave way to the empty hall the owner asked for,
+ *  which the floor's own tiles show as they do on floors 2 and 3. */
+const INTERIORS: Partial<Record<number, { url: string; spaces: string[] }>> = {};
 
 function Interior({ url, cu, cv, z0, onReady }: { url: string; cu: number; cv: number; z0: number; onReady: () => void }) {
   const { scene } = useGLTF(url, DRACO_URL);

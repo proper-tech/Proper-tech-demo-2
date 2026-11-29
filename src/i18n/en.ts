@@ -52,7 +52,7 @@ const en = {
     },
     shops: {
       title: 'The shopping floor in 360°',
-      line: 'Block A, 1st floor: the hall with its escalators, and the supermarket. Step from spot to spot.',
+      line: 'Block A, 1st floor: the entrance hall with its escalators, and an empty hall to let. Step from spot to spot.',
       cta: 'Open the 360° tour',
     },
     views: {
@@ -264,12 +264,12 @@ const en = {
     name: 'Podium (block A)',
     title: 'Podium, floor {n}',
     lead: {
-      1: 'Entrance halls for both towers, a supermarket and service rooms.',
+      1: 'Entrance halls for both towers, an empty retail hall to let and service rooms.',
       2: 'One open retail hall around the escalators.',
       3: 'One open retail hall around the escalators.',
       4: 'The playground on the podium roof, between the two towers.',
     },
-    use: { 1: 'Supermarket, entrance halls', 2: 'Retail hall', 3: 'Retail hall', 4: 'Roof playground' },
+    use: { 1: 'Retail hall, entrance halls', 2: 'Retail hall', 3: 'Retail hall', 4: 'Roof playground' },
     hint: 'Drag to rotate, scroll to zoom. Point at a space to find it in the list.',
     total: 'Floor area (room schedule)',
     towerApartments: 'Apartments from this floor up',

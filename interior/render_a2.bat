@@ -1,6 +1,6 @@
 @echo off
 rem Renders the podium's (block A's) empty rental halls: the 360 panoramas of the 6 tour stops and the
-rem top view of each floor, into interior\renders\A<floor>.   render_a2.bat (floors 2 and 3), render_a2.bat 3 (only 3)
+rem top view of each floor, into interior\renders\A<floor>.   render_a2.bat (floors 1, 2 and 3), render_a2.bat 1 (only 1)
 rem Uses the newest Blender in "C:\Program Files\Blender Foundation", or BLENDER if set.
 rem set SAMPLES=64 before it for fewer samples (faster).
 rem The panoramas get the real street and city first (tools\add_city.py); the top view does not need them.
@@ -15,7 +15,7 @@ if not exist "%BLENDER%" (
   exit /b 1
 )
 set "FLOORS=%*"
-if "%FLOORS%"=="" set "FLOORS=2 3"
+if "%FLOORS%"=="" set "FLOORS=1 2 3"
 echo Using %BLENDER%
 for %%F in (%FLOORS%) do (
   echo.
@@ -24,5 +24,5 @@ for %%F in (%FLOORS%) do (
   "%BLENDER%" -b A%%F.blend -P render_top.py -- renders\A%%F\top 40 64
 )
 echo.
-echo Done. The pictures are in interior\renders\A2 and A3 (6 panoramas and top.png each).
+echo Done. The pictures are in interior\renders\A1, A2 and A3 (6 panoramas and top.png each).
 pause

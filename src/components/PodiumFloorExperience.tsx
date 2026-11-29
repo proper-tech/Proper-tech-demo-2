@@ -103,8 +103,10 @@ function PlanAccess({ pf }: { pf: PodiumFloor }) {
   );
 }
 
-/** Podium floors with a rendered 360° tour (public/tour/<id>/index.html, made by interior/tools/make_tour_a1.py). */
-const PHOTO_TOURS: Partial<Record<number, string>> = { 1: 'A1' };
+/** Podium floors whose 360° tour is a self-contained page (public/tour/<id>/index.html). None at present: floor 1's
+ *  supermarket tour (interior/tools/make_tour_a1.py) gave way to an empty hall in the walk-through like floors 2 and
+ *  3 (podiumTours), at the owner's request. */
+const PHOTO_TOURS: Partial<Record<number, string>> = {};
 
 export function PodiumFloorExperience({ floor, tower, block }: { floor: number; tower?: TowerId; block?: 'D' }) {
   const { locale, t } = useI18n();
@@ -153,7 +155,7 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   const [hovered, setHovered] = useState<string | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const isD = block === 'D';
-  // floors rendered in Blender (block D, podium floor 2): a 360° tour of photos and the top view
+  // floors rendered in Blender (block D, podium floors 1 to 3): a 360° tour of photos and the top view
   const pano = isD ? blockDTours[floor] : !tower ? podiumTours[floor] : undefined;
   const dTour = !!pano && view === 'walk';
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });

@@ -3588,48 +3588,106 @@ html.js-motion .fx.rv.is-in {
   pointer-events: none;
 }
 
+/* The way on to the next spot: an amber ring with a white centre lying on the floor (PanoTour's Rig sets --ring, its
+   size, and --flat, how much the floor's angle squashes it), with an arrow and the destination's name above it. Its anchor is the spot's centre;
+   it fades in and out rather than blinking as it enters and leaves the view. */
 .ptour-ring {
+  --ring: 56px;
+  --flat: 0.5;
   position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 5px;
+  /* the button is the ring's squashed outline, centred on the spot, so all of the ring takes the click */
+  left: calc(var(--ring) / -2);
+  top: calc(var(--ring) * var(--flat) / -2);
+  width: var(--ring);
+  height: calc(var(--ring) * var(--flat));
+  padding: 0;
   border: 0;
   background: transparent;
   color: #fff;
   cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ptour-ring.is-shown {
+  opacity: 1;
   pointer-events: auto;
-  visibility: hidden;
 }
 
 .ptour-ring .ring {
+  position: absolute;
+  left: 0;
+  top: calc(50% - var(--ring) / 2);
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 2px solid #fff;
+  width: var(--ring);
+  height: var(--ring);
+  border: 3px solid #fff;
   border-radius: 50%;
-  background: #e7c48bda;
+  background: color-mix(in srgb, var(--amber) 78%, transparent);
   color: #1c2b22;
-  box-shadow: 0 0 0 6px #ffffff22, 0 3px 15px #0004;
-  transition: transform 0.15s;
+  box-shadow: 0 0 0 5px #ffffff38, 0 4px 14px #0005;
+  transform: scaleY(var(--flat));
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.ptour-ring:hover .ring {
-  transform: scale(1.12);
-  background: #ffe1b2;
+.ptour-ring .ring::after {
+  /* the spot's centre: a white dot, squashed with the ring so it lies on the floor too */
+  content: '';
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0004;
+}
+
+.ptour-ring:hover .ring,
+.ptour-ring:focus-visible .ring {
+  transform: scaleY(var(--flat)) scale(1.12);
+  background: var(--amber);
+  box-shadow: 0 0 0 8px #ffffff55, 0 4px 18px #0006;
+}
+
+.ptour-ring:focus-visible {
+  outline: none;
 }
 
 .ptour-ring .destination {
-  border-radius: 6px;
-  background: #17231ddd;
-  padding: 5px 9px;
-  font-size: 11px;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: #17231de6;
+  padding: 5px 12px 5px 7px;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 2px 8px #0003;
+  box-shadow: 0 2px 8px #0004;
+  transition: transform 0.2s ease;
+}
+
+.ptour-ring .destination svg {
+  width: 16px;
+  height: 16px;
+  color: var(--amber);
+}
+
+.ptour-ring:hover .destination,
+.ptour-ring:focus-visible .destination {
+  transform: translateX(-50%) translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptour-ring,
+  .ptour-ring .ring,
+  .ptour-ring .destination {
+    transition: none;
+  }
 }
 
 .ptour-tools {

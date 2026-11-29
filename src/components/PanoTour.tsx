@@ -48,7 +48,9 @@ function Sphere({ texture }: { texture: Texture | null }) {
   );
 }
 
-/** Points the camera, and moves the rings over the points they stand for. */
+/** Points the camera, and moves the rings over the points they stand for. Each ring lies on the floor: smaller the
+ *  farther it is, and flattened by the angle it is seen at, so it reads as a spot on the floor to walk to rather than
+ *  a button floating in the air. It fades in and out at the edge of the view instead of blinking. */
 function Rig({ view, rings, points }: { view: React.RefObject<View>; rings: React.RefObject<(HTMLButtonElement | null)[]>; points: Vector3[] }) {
   const { camera, size } = useThree();
   const v = useMemo(() => new Vector3(), []);
@@ -62,6 +64,8 @@ function Rig({ view, rings, points }: { view: React.RefObject<View>; rings: Reac
     cam.position.set(0, 0, 0);
     cam.lookAt(toDir(yaw, pitch));
     const dir = toDir(yaw, pitch);
+    // pixels per metre at one metre's distance, for the rings' size
+    const focal = size.height / 2 / Math.tan(MathUtils.degToRad(fov / 2));
     points.forEach((p, i) => {
       const el = rings.current?.[i];
       if (!el) return;
@@ -69,11 +73,19 @@ function Rig({ view, rings, points }: { view: React.RefObject<View>; rings: Reac
       const front = v.dot(dir) > 0.15;
       v.copy(p).project(cam);
       if (!front || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) {
-        el.style.visibility = 'hidden';
+        el.classList.remove('is-shown');
         return;
       }
-      el.style.visibility = 'visible';
-      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -50%)`;
+      el.classList.add('is-shown');
+      const ground = Math.hypot(p.x, p.z);
+      const dist = p.length();
+      // a ring of 0.7 m across, never too small to click nor so big it hides the room
+      const across = MathUtils.clamp((0.7 * focal) / dist, 46, 104);
+      const flat = MathUtils.clamp(Math.abs(p.y) / Math.max(dist, 0.01), 0.4, 1);
+      el.style.setProperty('--ring', `${across.toFixed(1)}px`);
+      el.style.setProperty('--flat', flat.toFixed(3));
+      el.style.zIndex = String(1000 - Math.round(ground * 10));
+      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`;
     });
   });
   return null;
@@ -118,7 +130,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       tex.generateMipmaps = false;
       return tex;
     };
-    const hiKey = `${tour.base}/${current}.jpg`;
+    const hiKey = `${tour.base}/${current}.jpg${tour.version ? `?v=${tour.version}` : ''}`;
     const cached = cache.current.get(hiKey);
     if (cached) {
       setTexture(cached);
@@ -127,7 +139,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       return;
     }
     setLoading(true);
-    loader.load(`${tour.base}/${current}-lo.jpg`, (lo) => {
+    loader.load(`${tour.base}/${current}-lo.jpg${tour.version ? `?v=${tour.version}` : ''}`, (lo) => {
       if (!live) return;
       setTexture(prep(lo));
       setLoading(false);
@@ -152,7 +164,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
     return () => {
       live = false;
     };
-  }, [tour.base, current]);
+  }, [tour.base, tour.version, current]);
 
   useEffect(() => () => cache.current.forEach((tex) => tex.dispose()), []);
 
@@ -274,24 +286,19 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
             key={`${current}-${l.to}`}
             type="button"
             className="ptour-ring"
+            aria-label={name(l.to)}
             ref={(el) => {
               rings.current[i] = el;
             }}
             onClick={() => go(l.to)}
           >
-            <span className="ring" aria-hidden>
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path
-                  d="M6 13l6-6 6 6M6 19l6-6 6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+            <span className="ring" aria-hidden />
+            <span className="destination">
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M7 15l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
+              {name(l.to)}
             </span>
-            <span className="destination">{name(l.to)}</span>
           </button>
         ))}
       </div>
@@ -363,7 +370,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
           {tour.stops.map((s) => (
             <button key={s.id} type="button" className={s.id === current ? 'is-on' : undefined} onClick={() => go(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${tour.base}/${s.id}-lo.jpg`} alt="" loading="lazy" />
+              <img src={`${tour.base}/${s.id}-lo.jpg${tour.version ? `?v=${tour.version}` : ''}`} alt="" loading="lazy" />
               <span>{name(s.id)}</span>
             </button>
           ))}

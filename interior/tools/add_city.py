@@ -37,6 +37,29 @@ for n in ("Env_Grass_Underlay",):
     o = bpy.data.objects.get(n)
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
+# The street trees and shrubs planted against the podium would grow through its glass, walls and ceilings (the
+# website draws them over a solid podium; their crowns reach floors 1 to 3), so the ones whose crowns reach over its
+# outline are left out.
+if True:
+    import json
+    from mathutils import Vector
+    outline = json.load(open(os.path.join(ROOT, "interior", "A1_floor.json")))["floor2outline"]
+
+    def inside(x, y):
+        ins, j = False, len(outline) - 1
+        for i, (xi, yi) in enumerate(outline):
+            xj, yj = outline[j]
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi:
+                ins = not ins
+            j = i
+        return ins
+
+    for o in [o for o in bpy.data.objects if o.name.startswith(("Env_Tree", "Env_HedgeShrub", "Tree_"))]:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        xs, ys = [p.x for p in pts], [p.y for p in pts]
+        probe = [(x, y) for x in (min(xs), (min(xs) + max(xs)) / 2, max(xs)) for y in (min(ys), (min(ys) + max(ys)) / 2, max(ys))]
+        if any(inside(x, y) for x, y in probe):
+            bpy.data.objects.remove(o, do_unlink=True)
 # The street model's paving is given real tones (as in scripts/build-film.py), and the city's streets use the
 # street model's materials, because city.glb carries stand-ins named "City Sidewalk" and so on.
 tones = {"Env Asphalt": (0.055,) * 3, "Env Street Asphalt": (0.05,) * 3, "Env Sidewalk": (0.32, 0.32, 0.31),

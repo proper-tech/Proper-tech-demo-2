@@ -1,4 +1,4 @@
-import { bounds, inPolygon, type Pt } from '@/lib/geometry';
+import { type Pt } from '@/lib/geometry';
 import { PLATE, siteTower, towerPlate } from './building';
 import site from './site.json';
 import type { FurnitureItem, TowerId } from './types';
@@ -161,7 +161,7 @@ const coreUpper = (toilets: [string, number, string, number]): PodiumSpace[] => 
   { id: 'escalators', type: 'escalators', outline: box(X4 + 3.2, X5 - 1.0, Y6, Y9 - 0.9) },
 ];
 
-/** 102, the supermarket on floor 1. */
+/** 102 on floor 1: shown as an empty hall to let, like floors 2 and 3 (the plans call it a supermarket). */
 const shop: Pt[] = [
   [X3, Y11], [X4, Y11], [X4, Y12 - 4.4], [X5, Y12 - 4.4], [X5, Y11], [X6, Y11], [X6, Y12], [X7, Y12], [X7, Y5],
   [X4 - 0.1, Y5], [X4 - 0.1, Y3 + 1.7], [X2, Y3 + 1.7], [X2, Y7], [X5, Y7], [X5, Y9 + 3.1], [X3, Y9 + 3.1],
@@ -172,7 +172,7 @@ const floorOne: PodiumSpace[] = [
     id: '101', no: '101', type: 'hall', area: 275.2,
     outline: [[X3, lobe[0][1]], ...lobe.filter(([, v]) => v > Y7), [lobe[lobe.length - 1][0], Y7], [X5, Y7], [X5, Y9 + 3.1], [X3, Y9 + 3.1]],
   },
-  { id: '102', no: '102', type: 'supermarket', area: 860.5, outline: shop },
+  { id: '102', no: '102', type: 'retail', area: 860.5, outline: shop },
   { id: '103', no: '103', type: 'hall', area: 38.0, outline: box(X4, X5, Y12 - 4.4, Y12) },
   { id: 'lobby-b', type: 'corridor', outline: [[X5, Y11], [X5 + 4.1, Y11], [X5 + 4.1, Y12 - 4.6], [X5 + 2.1, Y12 - 4.6], [X5 + 2.1, Y12], [X5, Y12]] },
   { ...liftsB, doors: 'W' },
@@ -198,43 +198,17 @@ const floorOne: PodiumSpace[] = [
   { id: 'covered', type: 'covered', outline: box(C.u0, C.u1, C.v0, GROUND_SOUTH) },
 ];
 
-// ---- floor 1 fit-out. The plans show few fittings, so this is a plausible one: shelving,
-// checkouts and chillers in the supermarket, racks in the stores, table and lockers for the staff,
-// desks in the office, WCs and basins, mailboxes and benches in the lobbies, seats in the hall.
+// ---- floor 1 fit-out. The plans show few fittings, so this is a plausible one: racks in the stores, table and
+// lockers for the staff, desks in the office, WCs and basins, mailboxes and benches in the lobbies, seats in the
+// hall. Shop 102 stays empty: it is offered to let, like the halls on floors 2 and 3 (the owner's request).
 
-/** Double-sided 6 m shelving units in rows 3 m apart, wherever one fits inside the shop with
- *  1.8 m to walk round it and 1.5 m clear of everything in `keepOut`. */
-function shelving(keepOut: Pt[][]): FurnitureItem[] {
-  const b = bounds(shop);
-  const clear = keepOut.map(bounds);
-  const items: FurnitureItem[] = [];
-  for (let u = b.u0 + 2.8; u < b.u1; u += 3) {
-    for (let v = b.v0 + 2.3; v + 6 < b.v1; v += 8) {
-      const [u0, u1, v0, v1] = [u - 2.3, u + 2.3, v - 1.8, v + 7.8];
-      const probe: Pt[] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1], [u0, (v0 + v1) / 2], [u1, (v0 + v1) / 2], [u, v0], [u, v1]];
-      if (!probe.every((p) => inPolygon(p, shop))) continue;
-      if (clear.some((o) => o.u0 - 1.5 < u + 0.5 && u - 0.5 < o.u1 + 1.5 && o.v0 - 1.5 < v + 6 && v < o.v1 + 1.5)) continue;
-      items.push({ type: 'gondola', x: u, z: v + 3, rot: 1 });
-    }
-  }
-  return items;
-}
-
-function furnish(spaces: PodiumSpace[]): FurnitureItem[] {
-  // three tills by the shop's exit into hall 101, chillers along its east wall
-  const tills: FurnitureItem[] = [-10, -8.4, -6.8].map((u) => ({ type: 'checkout', x: u, z: Y7 - 2.5 }));
-  const chillers: FurnitureItem[] = Array.from({ length: 15 }, (_, k) => ({ type: 'chiller', x: X7 - 0.45, z: Y5 + 2.75 + k * 2.5, rot: 3 }));
-  const others = spaces.filter((s) => s.type !== 'supermarket' && s.type !== 'covered').map((s) => s.outline);
-  const keepOut = [...others, box(-10.7, -6.1, Y7 - 3.6, Y7 - 1.4), box(X7 - 1, X7, Y5, Y12)];
+function furnish(): FurnitureItem[] {
   const racks = (us: number[], north: number, south: number): FurnitureItem[] =>
     us.flatMap((u) => [
       { type: 'rack', x: u, z: north },
       { type: 'rack', x: u, z: south, rot: 2 },
     ]);
   return [
-    ...shelving(keepOut),
-    ...tills,
-    ...chillers,
     // 101, entrance hall
     { type: 'bench', x: -14.5, z: 19.5, rot: 1 },
     { type: 'bench', x: -9.5, z: 9.8 },
@@ -374,7 +348,7 @@ export const podiumFloors: PodiumFloor[] = [
     outline: outlineTo(GROUND_SOUTH),
     total: 1359.5,
     spaces: floorOne,
-    furniture: furnish(floorOne),
+    furniture: furnish(),
   },
   {
     floor: 2,

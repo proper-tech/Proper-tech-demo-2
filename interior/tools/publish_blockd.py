@@ -3,7 +3,7 @@
 Run: python3 -I publish_blockd.py <repo root> <floor>   block D (scene D<floor> -> public/tour-d/<floor>)
      python3 -I publish_blockd.py <repo root> A2        the podium's floor 2 (scene A2 -> public/tour-a/2)
 """
-import sys, os, json
+import sys, os, json, hashlib
 from PIL import Image
 
 root, floor = sys.argv[1], sys.argv[2]
@@ -30,3 +30,17 @@ if os.path.exists(top):
         im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
     im.save(os.path.join(dst, 'top.webp'), 'WEBP', quality=88, method=6)
     print('top', im.size)
+
+# The pictures keep their names from render to render and the site caches them for a day, so a fingerprint of this
+# floor's pictures goes into src/data/tourVersions.json; the tour puts it on their addresses (?v=), and a new render
+# shows at once instead of a day later.
+h = hashlib.sha1()
+for f in sorted(os.listdir(dst)):
+    h.update(f.encode()); h.update(open(os.path.join(dst, f), 'rb').read())
+vp = os.path.join(root, 'src', 'data', 'tourVersions.json')
+versions = json.load(open(vp)) if os.path.exists(vp) else {}
+versions[f'/tour-{block}/{floor}'] = h.hexdigest()[:10]
+with open(vp, 'w') as fh:
+    json.dump(dict(sorted(versions.items())), fh, indent=2)
+    fh.write('\n')
+print('version', versions[f'/tour-{block}/{floor}'])
