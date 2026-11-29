@@ -272,6 +272,10 @@ function Environment({ alone = false }: { alone?: boolean }) {
       tree.scale.multiplyScalar(k || 1);
     }
     removeStrayKerbs(scene);
+    // the street benches outside the site go (the owner's request); the roof court keeps its own
+    scene.traverse((o) => {
+      if (/^Env_Bench/.test(o.name)) o.visible = false;
+    });
     registerNightGlow(scene);
     fixPeople(scene);
     // the big lawn round the site read as a park in a field: the real city (City) stands there instead, as in the film

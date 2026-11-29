@@ -482,6 +482,8 @@ function CityRound({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
   const scene = useThree((st) => st.scene);
   const copy = useMemo(() => {
     const c = city.clone(true);
+    // the building view hides this same (cached) model for «Sebotse only», and a clone keeps that: show it
+    c.visible = true;
     c.traverse((o) => {
       const m = o as Mesh;
       if (m.isMesh) m.raycast = noRay;
