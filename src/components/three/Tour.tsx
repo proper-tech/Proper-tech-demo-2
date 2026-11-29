@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { SpotPhoto } from "./SpotPhoto";
 import { OrbitControls } from "@react-three/drei";
 import {
   DoubleSide,
@@ -110,6 +111,14 @@ export function CameraRig({ tour, autoRotate, targetY, spots = SPOTS, frame = to
   const started = useRef(false);
 
   const walking = tour.kind === "spot";
+  // the photographic panorama of the viewpoint you stand on, if it has one
+  const photo = useMemo(() => {
+    const s = tour.kind === "spot" ? spots.find((p) => p.id === tour.id) : undefined;
+    if (!s?.photo) return null;
+    const eye = frame(s.at).add(new Vector3(0, EYE, 0));
+    const d = frame(s.look).sub(frame(s.at));
+    return { url: s.photo, eye, yaw: Math.atan2(d.x, -d.z) };
+  }, [tour, spots, frame]);
   const ground = useRef(0);
   const arrows = useRef<Group>(null);
   const arrowMeshes = useRef<(Mesh | null)[]>([]);
@@ -392,6 +401,7 @@ export function CameraRig({ tour, autoRotate, targetY, spots = SPOTS, frame = to
           </group>
         ))}
       </group>
+      <SpotPhoto url={photo?.url ?? null} eye={photo?.eye ?? null} yaw={photo?.yaw ?? 0} />
       <mesh ref={ring} name="WalkUi" visible={false} rotation={[-Math.PI / 2, 0, 0]} renderOrder={10}>
         <ringGeometry args={[0.38, 0.5, 40]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.85} depthTest={false} side={DoubleSide} />
