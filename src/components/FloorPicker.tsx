@@ -399,7 +399,8 @@ export function FloorPicker({ children }: { children: ReactNode }) {
             onOpen={(key) =>
               open(key, `/${locale}/floors/${key.tower}/${key.tower === 'A' || key.tower === 'D' ? (key.floor === 0 ? 'B1' : key.floor) : `${key.floor}${key.floor === ROOF_FLOOR ? '' : q}`}`)
             }
-            autoRotate={ready && !touched && !reducedMotion && hovered === null && !zoom}
+            // the complex alone opens on its photograph (BuildingScene, ViewPhoto), which a turn would leave behind
+            autoRotate={surroundings && ready && !touched && !reducedMotion && hovered === null && !zoom}
             zoomTo={zoom?.key ?? null}
             onZoomed={() => zoom && router.push(zoom.href)}
             layer={layer}
