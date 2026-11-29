@@ -78,6 +78,9 @@ const OVERVIEW_SHOT: ViewShot = {
   aspect: 2.2,
 };
 
+/** The same view with the city round the site, repainted the same way. */
+const OVERVIEW_CITY_SHOT: ViewShot = { ...OVERVIEW_SHOT, url: '/views/street/overview-city-1.webp' };
+
 const MODEL_URL = '/models/complex.glb';
 /** Draco decoder for the compressed models, served from public/draco. */
 const DRACO_URL = '/draco/';
@@ -1197,9 +1200,10 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
       <Sun sun={sun} overview={tour.kind === 'overview'} />
       <NightDriver />
       <CameraRig tour={tour} autoRotate={autoRotate} targetY={TOP / 2 - 6} />
-      {/* the opening view as a photograph, while nothing has moved: the complex alone, the default sun, no
-          floor pointed at; any turn, zoom or pointing hands back to the 3D (ViewPhoto.tsx) */}
+      {/* the opening view as a photograph, with or without the city, while nothing has moved: the default sun,
+          no floor pointed at; any turn, zoom or pointing hands back to the 3D (ViewPhoto.tsx) */}
       <ViewPhoto shot={OVERVIEW_SHOT} show={tour.kind === 'overview' && !surroundings && !hovered && !zoomTo && sunAsOpened} />
+      <ViewPhoto shot={OVERVIEW_CITY_SHOT} show={tour.kind === 'overview' && surroundings && !hovered && !zoomTo && sunAsOpened} />
 
       {/* The buildings come first, so the view appears as soon as they are in; the street and the
           sky reflections (about 7 MB more) load right after, without holding it up. */}

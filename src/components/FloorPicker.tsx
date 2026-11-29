@@ -40,7 +40,6 @@ export function FloorPicker({ children }: { children: ReactNode }) {
   const layer = useRef<HTMLDivElement>(null);
   const [tower, setTower] = useState<BlockId>('B');
   const [hovered, setHovered] = useState<FloorKey | null>(null);
-  const [touched, setTouched] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [tour, setTour] = useState<Tour>({ kind: 'overview' });
   // the building's details (figures, finder, lift panel): a panel over the 3D view, opened by its button
@@ -384,7 +383,6 @@ export function FloorPicker({ children }: { children: ReactNode }) {
         ref={stage}
         className={`tower${zoom ? ' is-zooming' : ''}${lifting ? ' is-lifting' : ''}${full ? ' is-full' : ''}`}
         style={slide ?? undefined}
-        onPointerDown={() => setTouched(true)}
       >
         {near && (
           <BuildingScene
@@ -399,8 +397,8 @@ export function FloorPicker({ children }: { children: ReactNode }) {
             onOpen={(key) =>
               open(key, `/${locale}/floors/${key.tower}/${key.tower === 'A' || key.tower === 'D' ? (key.floor === 0 ? 'B1' : key.floor) : `${key.floor}${key.floor === ROOF_FLOOR ? '' : q}`}`)
             }
-            // the complex alone opens on its photograph (BuildingScene, ViewPhoto), which a turn would leave behind
-            autoRotate={surroundings && ready && !touched && !reducedMotion && hovered === null && !zoom}
+            // the view opens on its photograph (BuildingScene, ViewPhoto), which a turn would leave behind
+            autoRotate={false}
             zoomTo={zoom?.key ?? null}
             onZoomed={() => zoom && router.push(zoom.href)}
             layer={layer}
