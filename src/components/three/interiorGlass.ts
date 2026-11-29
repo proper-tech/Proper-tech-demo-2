@@ -51,6 +51,8 @@ uniform int uCoreGN;
 uniform vec4 uCoreG[24];
 uniform int uCoreUN;
 uniform vec4 uCoreU[24];
+uniform int uColN;
+uniform vec2 uCol[64];
 uniform float uParking;
 uniform vec3 uFarColor;
 uniform vec3 uFar;
@@ -298,26 +300,51 @@ vec3 hollowColor(vec3 P, vec3 dRaw) {
     float tin = max(tn.x, tn.y), tout = min(tf.x, tf.y);
     if (tin > 0.05 && tin < tout && tin < tMin) { tMin = tin; what = 4; }
   }
+  // the structural columns, 60 cm square on the 7.2 m grid
+  for (int i = 0; i < 64; i++) {
+    if (i >= uColN) break;
+    vec2 c = uCol[i];
+    vec2 inv = 1.0 / (abs(dir) + 1e-6) * sign(dir + 1e-9);
+    vec2 t0 = (c - 0.3 - o) * inv, t1 = (c + 0.3 - o) * inv;
+    vec2 tn = min(t0, t1), tf = max(t0, t1);
+    float tin = max(tn.x, tn.y), tout = min(tf.x, tf.y);
+    if (tin > 0.05 && tin < tout && tin < tMin) { tMin = tin; what = 5; }
+  }
   vec3 H = P + d * tMin;
   vec2 h = vec2(H.x, -H.z);
   float hy = H.y - lv0;
   float room = lv1 - lv0;
   vec3 col;
+  // how much of a metre one pixel covers here: fine patterns fade to their average beyond it, so the far end
+  // of a long hall does not shimmer
+  float px = length(fwidth(h)) + 1e-4;
   if (what == 2) {
-    // ceiling: white, square light panels on a 1.8 m grid
+    // a suspended ceiling of 0.6 m tiles, with a square light panel in the middle of every third tile
     vec2 g = fract(h / 1.8);
-    bool panel = abs(g.x - 0.5) < 0.17 && abs(g.y - 0.5) < 0.17;
-    col = panel ? vec3(1.35, 1.34, 1.28) : vec3(0.74, 0.74, 0.73);
+    float panel = (1.0 - smoothstep(0.17, 0.17 + px / 1.8, abs(g.x - 0.5))) * (1.0 - smoothstep(0.17, 0.17 + px / 1.8, abs(g.y - 0.5)));
+    vec2 tg = abs(fract(h / 0.6) - 0.5);
+    float seam = smoothstep(0.47, 0.5, max(tg.x, tg.y)) * (1.0 - smoothstep(0.02, 0.12, px));
+    float fade = smoothstep(0.08, 0.6, px);
+    panel = mix(panel, 0.115, fade);
+    col = mix(vec3(0.76, 0.76, 0.75) * (1.0 - 0.18 * seam), vec3(1.35, 1.34, 1.28), panel);
   } else if (what == 1) {
-    // floor: light polished concrete, 1.2 m joints, the ceiling lights caught in it faintly
-    vec2 g = fract(h / 1.2);
-    float joint = step(0.985, max(g.x, g.y));
-    col = mix(vec3(0.56, 0.56, 0.55), vec3(0.4), joint);
-    vec2 l = fract(h / 1.8);
-    col += vec3(0.12) * (1.0 - smoothstep(0.1, 0.22, length(l - 0.5)));
+    // floor: light polished concrete with 1.2 m joints, the ceiling lights mirrored softly in it
+    vec2 g = abs(fract(h / 1.2) - 0.5);
+    float joint = smoothstep(0.485, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.02, 0.15, px));
+    col = mix(vec3(0.55, 0.55, 0.54), vec3(0.42), joint);
+    vec3 r = vec3(d.x, -d.y, d.z);
+    vec2 hc = h + vec2(r.x, -r.z) * (room / max(r.y, 1e-3));
+    vec2 lg = fract(hc / 1.8);
+    float glint = (1.0 - smoothstep(0.12, 0.3, max(abs(lg.x - 0.5), abs(lg.y - 0.5)))) * (1.0 - smoothstep(0.1, 0.5, px));
+    col += vec3(0.16) * mix(glint, 0.06, smoothstep(0.1, 0.5, px));
+    // daylight from the glass falls on the floor near it
+    col += vec3(0.1, 0.1, 0.09) * (1.0 - smoothstep(0.0, 6.0, tMin)) * (1.0 - uNight);
+  } else if (what == 5) {
+    // columns: white plaster, a dark skirting at the foot
+    col = hy < 0.12 ? vec3(0.25) : vec3(0.84, 0.84, 0.82);
   } else if (what == 4) {
-    // the cores (stairs, lifts, toilets): painted block walls
-    col = vec3(0.68, 0.67, 0.64);
+    // the cores (stairs, lifts, toilets): painted block walls, a dark skirting
+    col = hy < 0.12 ? vec3(0.25) : vec3(0.7, 0.69, 0.66);
   } else if (what == 3) {
     // the far outside wall seen from within: daylight through its glass above a low sill
     col = hy > 0.9 && hy < room - 0.4 ? vec3(0.95, 0.97, 1.0) * mix(1.2, 0.35, uNight) : vec3(0.82, 0.81, 0.78);
@@ -326,6 +353,8 @@ vec3 hollowColor(vec3 P, vec3 dRaw) {
   }
   // soft shade where walls meet floor and ceiling, and the far end of the hall dimmer
   if (what >= 3) col *= mix(0.72, 1.0, smoothstep(0.0, 0.7, min(hy, room - hy)));
+  // a little warmer light deeper in, where the lamps rather than the daylight light it
+  col *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), smoothstep(4.0, 20.0, tMin));
   col *= mix(1.0, 0.6, smoothstep(6.0, 45.0, tMin));
   return col * vec3(0.95, 0.97, 1.0);
 }
@@ -534,7 +563,7 @@ export type InteriorOptions = {
   groundShops?: boolean;
   /** Draw the building's real, empty inside instead (the podium): its outline in plan (u, v), at most 24
    *  points, and its cores as boxes [u0, v0, u1, v1] on the ground floor and the floors above, at most 24 each. */
-  hollow?: { outline: [number, number][]; coresGround: number[][]; coresUpper: number[][] };
+  hollow?: { outline: [number, number][]; coresGround: number[][]; coresUpper: number[][]; columns?: [number, number][] };
 };
 
 export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
@@ -560,6 +589,8 @@ export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
     shader.uniforms.uCoreG = { value: pad((hol?.coresGround ?? []).map((b) => new Vector4(b[0], b[1], b[2], b[3])), 24, new Vector4()) };
     shader.uniforms.uCoreUN = { value: Math.min(24, hol?.coresUpper.length ?? 0) };
     shader.uniforms.uCoreU = { value: pad((hol?.coresUpper ?? []).map((b) => new Vector4(b[0], b[1], b[2], b[3])), 24, new Vector4()) };
+    shader.uniforms.uColN = { value: Math.min(64, hol?.columns?.length ?? 0) };
+    shader.uniforms.uCol = { value: pad((hol?.columns ?? []).map(([u, v]) => new Vector2(u, v)), 64, new Vector2()) };
     shader.uniforms.uParking = { value: opts.parking ? 1 : 0 };
     shader.uniforms.uReflBoost = { value: look.refl };
     shader.uniforms.uTint = { value: look.tint };
