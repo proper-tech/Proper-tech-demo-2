@@ -266,6 +266,8 @@ const en = {
   home: {
     details: 'Building details',
     detailsClose: 'Hide details',
+    siteOnly: 'Sebotse only',
+    withCity: 'With surroundings',
     projectFull: 'Sebotse service and residential complex',
     address: 'Ulaanbaatar, Chingeltei district, 6th khoroo',
     sheetProject: 'Project',
