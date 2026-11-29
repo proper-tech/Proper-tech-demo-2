@@ -92,7 +92,9 @@ export function SpotPhoto({ url, eye, yaw }: { url: string | null; eye: Vector3 
   useFrame((_, dt) => {
     const m = mesh.current;
     if (!m) return;
-    const here = !!(tex && url && eye && camera.position.distanceTo(eye) < 0.05);
+    // looking round, the camera circles its target 0.1 m away, so it strays up to 0.2 m from the eye; a step is
+    // 3.4 m, so anything within 0.35 m is still standing on the spot
+    const here = !!(tex && url && eye && camera.position.distanceTo(eye) < 0.35);
     // in quickly once there; out quicker still, so the 3D takes over as the step begins
     opacity.current = here ? Math.min(1, opacity.current + dt / 0.6) : Math.max(0, opacity.current - dt / 0.25);
     m.visible = opacity.current > 0;
