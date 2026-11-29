@@ -23,6 +23,7 @@ import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
 import { dressPodium } from './podiumDressing';
+import { CITY_URL } from './cityModel';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
 // The complex: a detailed model (public/models/complex.glb: towers, podium with the roof
@@ -316,7 +317,6 @@ function Environment() {
  *  too rough for the sun study. */
 // ?v= changes with every rebuild of the file: browsers keep /models for up to 8 days (next.config.ts), so the
 // same address would show visitors the old city for that long
-const CITY_URL = '/models/blocks/city.glb?v=2026-11-28-mainroad';
 const noRaycast = () => {};
 
 function City() {
