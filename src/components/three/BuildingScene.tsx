@@ -1119,9 +1119,9 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
               paint; the sky you see stays the Sun component's dome. A day photo: dimmed in the evening,
               so the facades go dark and the lit windows carry */}
           <Reflections intensity={0.6 * (1 - 0.75 * nightFactor(sun.elevation))} />
-          <Environment alone={!(surroundings || tour.kind === 'spot')} />
-          {/* the city round the site; the street view always has it */}
-          <City show={surroundings || tour.kind === 'spot'} />
+          <Environment alone={!surroundings} />
+          {/* the city round the site, unless only the complex is wanted (in the street view too) */}
+          <City show={surroundings} />
         </Suspense>
       )}
       {/* the loading bar only listens until the buildings are in: the street, loading after,
