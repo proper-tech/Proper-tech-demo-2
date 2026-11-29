@@ -16,6 +16,7 @@ import { fixPeople, usePeopleMotion } from './people';
 import { Escalators, Lifts, Stairs, escalatorVoid, stairOpening, type EscalatorRun, type StairSpec } from './Cores';
 import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
+import { FitNarrow } from './FitNarrow';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
 import { dressRoofCourt } from './podiumDressing';
 import { dressVegetation, useWind } from './vegetation';
@@ -618,7 +619,11 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
           maxLookUp={terrace && surround === 'photo' ? 0.14 : undefined}
         />
       ) : (
-        <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={170} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />
+        <>
+          {/* the camera may stand further off than on a wide screen: FitNarrow steps back on a phone */}
+          <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={12} maxDistance={320} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.3} />
+          <FitNarrow position={[48 * k, 70 * k, 62 * k]} target={[0, 0, 0]} fits={1.2} drop={0.1} />
+        </>
       )}
 
       <Prism pts={floor.outline} at={at} y={-0.3} h={0.3} color="#C5CDD6" holes={cores.holes} />

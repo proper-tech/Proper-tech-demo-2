@@ -5494,6 +5494,13 @@ html.js-motion .fx.rv.is-in {
   flex-wrap: wrap;
   gap: 0.5rem;
   max-width: calc(100% - 6rem);
+  /* On a phone the toggles wrap onto two rows and this box then spans the stage's width, over the street-view
+     button on the right (.tour-bar), which could not be pressed: only the toggles themselves take the touch. */
+  pointer-events: none;
+}
+
+.picker-tools > * {
+  pointer-events: auto;
 }
 
 .picker-toggle {
@@ -5694,5 +5701,18 @@ html.js-motion .fx.rv.is-in {
 
   .compare-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Walking the street view: its row of viewpoints wraps across the whole stage and came down over the picker's
+   toggles, the buttons lying on each other. The bar starts below the toggles there: under their one row, or under
+   the two rows they wrap onto on a phone. In the overview it stays level with them, its one button fitting
+   beside the first row. */
+.picker:has(.tour-spots) .tour-bar {
+  top: 4rem;
+}
+@media (max-width: 640px) {
+  .picker:has(.tour-spots) .tour-bar {
+    top: 7rem;
   }
 }

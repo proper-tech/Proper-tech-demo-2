@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Sky, useGLTF } from '@react-three/drei';
+import { FitNarrow } from './FitNarrow';
 import { DoubleSide, Euler, ExtrudeGeometry, MathUtils, Object3D, Path, Plane, Shape, Vector3, type Mesh, type PerspectiveCamera, type Texture } from 'three';
 import type { Rect } from '@/data/building';
 import {
@@ -1123,7 +1124,10 @@ export default function DFloorScene({ floor, lower, upper, walk, view, label, la
       {isWalk ? (
         <TourRig floor={floor} walk={walk} grid={grid} hud={hud} />
       ) : (
-        <OrbitControls makeDefault target={[9, 0, -15]} enablePan={false} minDistance={10} maxDistance={110} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.25} />
+        <>
+          <OrbitControls makeDefault target={[9, 0, -15]} enablePan={false} minDistance={10} maxDistance={140} minPolarAngle={0.1} maxPolarAngle={Math.PI / 2.25} />
+          <FitNarrow position={[9 + 26, 36, -15 + 34]} target={[9, 0, -15]} fits={1.0} drop={0.14} />
+        </>
       )}
 
       {/* the slab under the floor (0.25 m), cut for the stairs, the opening and the pit */}

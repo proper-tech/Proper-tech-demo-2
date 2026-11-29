@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { FitNarrow } from './FitNarrow';
 import type { PerspectiveCamera } from 'three';
 import type { Finish, Layout } from '@/data/types';
 import { ApartmentModel } from './ApartmentModel';
@@ -42,27 +43,28 @@ function OrbitRig({ layout }: { layout: Layout }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const cx = layout.w / 2;
   const cz = layout.d / 2;
-  // Step back on narrow (phone) screens so the whole apartment stays in view.
-  const narrow = useThree((s) => s.size.width / s.size.height < 0.9);
-  const dist = Math.max(layout.w, layout.d * 1.4) * (narrow ? 1.4 : 1);
+  const dist = Math.max(layout.w, layout.d * 1.4);
 
-  // from the south, so the model reads the same way as the north-up 2D plan
   useEffect(() => {
-    camera.position.set(cx + dist * 0.25, dist * 1.3, cz + dist * 1.25);
     camera.fov = 40;
     camera.updateProjectionMatrix();
-  }, [camera, cx, cz, dist]);
+  }, [camera]);
 
   return (
-    <OrbitControls
-      makeDefault
-      target={[cx, 0.6, cz]}
-      enablePan={false}
-      minDistance={6}
-      maxDistance={dist * 3}
-      minPolarAngle={0.15}
-      maxPolarAngle={Math.PI / 2.2}
-    />
+    <>
+      <OrbitControls
+        makeDefault
+        target={[cx, 0.6, cz]}
+        enablePan={false}
+        minDistance={6}
+        maxDistance={dist * 5}
+        minPolarAngle={0.15}
+        maxPolarAngle={Math.PI / 2.2}
+      />
+      {/* from the south, so the model reads the same way as the north-up 2D plan; further off on a phone,
+          and lower, clear of the page's heading (FitNarrow) */}
+      <FitNarrow position={[cx + dist * 0.25, dist * 1.3, cz + dist * 1.25]} target={[cx, 0.6, cz]} fits={1.05} drop={0.14} />
+    </>
   );
 }
 
