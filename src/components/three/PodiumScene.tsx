@@ -18,6 +18,7 @@ import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
 import { dressRoofCourt } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
 import { interiorGlass } from './interiorGlass';
 import { CITY_URL } from './cityModel';
 
@@ -249,6 +250,7 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     const g = new Group();
     for (const o of scene.children) if (o.name.startsWith('RG_')) g.add(SkeletonUtils.clone(o));
     dressRoofCourt(g); // rubber granules, grass, the slabs' grain (podiumDressing.ts)
+    dressVegetation(g); // shrubs in the wind, each its own green (vegetation.ts)
     g.traverse((o) => {
       const m = o as Mesh & { isSkinnedMesh?: boolean };
       if (!m.isMesh) return;
@@ -258,6 +260,7 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     return g;
   }, [scene]);
   usePeopleMotion(garden, animations);
+  useWind();
   // lifted onto the playground's floor tile (3 cm) so the paving is not hidden under it
   return <primitive object={garden} position={[-cu, -z0 + 0.03, cv]} />;
 }
