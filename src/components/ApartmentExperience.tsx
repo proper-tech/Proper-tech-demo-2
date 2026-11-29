@@ -227,6 +227,11 @@ export function ApartmentExperience({ unit }: { unit: Unit }) {
           </Link>
         </section>
 
+        {/* this apartment beside another one (CompareExperience) */}
+        <Link className="apt-compare" href={`/${locale}/compare?a=${unit.id}`}>
+          {t.compare.link}
+        </Link>
+
         {units.length > 1 && (
           <nav className="apt-nav">
             <Link href={`/${locale}/apartments/${prev.id}${suffix}`}>

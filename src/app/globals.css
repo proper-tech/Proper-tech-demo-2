@@ -5544,3 +5544,144 @@ html.js-motion .fx.rv.is-in {
   }
 }
 
+
+/* compare: two apartments side by side (CompareExperience); one under the other on a phone */
+.apt-compare {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sky);
+}
+
+.apt-compare:hover {
+  text-decoration: underline;
+}
+
+.compare {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.compare-head h1 {
+  font-family: var(--display);
+  font-size: 1.75rem;
+}
+
+.compare-head p {
+  margin-top: 0.4rem;
+  color: var(--stone);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.compare-side h2 {
+  font-size: 1.15rem;
+}
+
+.compare-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 0.6rem;
+}
+
+.compare-pick label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--stone);
+}
+
+.compare-pick select {
+  min-height: 44px; /* a thumb-sized target */
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* both plans in the same square box, so the facts under them line up across the two columns */
+.compare-plan {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--board);
+  border-radius: 8px;
+}
+
+.compare-plan .plan-svg {
+  position: absolute;
+  inset: 0.5rem;
+  width: calc(100% - 1rem);
+  height: calc(100% - 1rem);
+  max-width: none;
+  max-height: none;
+}
+
+.compare-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.compare-facts div {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.compare-facts .is-more {
+  border-color: var(--sky);
+  background: #2f6fde12;
+}
+
+.compare-facts dt {
+  font-size: 0.75rem;
+  color: var(--stone);
+}
+
+.compare-facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-facts small {
+  font-weight: 400;
+  color: var(--stone);
+}
+
+.compare-rooms td {
+  text-align: right;
+}
+
+.compare-side .button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+@media (max-width: 760px) {
+  .compare {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -41,6 +41,7 @@ npm run build && npm start
 | 3D apartment | `/[locale]/apartments/[id]`, "3D model" (`three/ApartmentModel`) |
 | 360° view in every room, walking between rooms | Same page, "360° tour" (the photographic tour of its plan, `public/tour-hd/<plan>`, made from the rendered one); add `?view=tour` to link straight to it |
 | Photographic 360° tours (every apartment, floors 4-16) | `public/tour-hd/<plan>`: the rooms repainted as photographs, a photo per colour scheme, the real view sharp in the windows; built by `interior/tools/hd_tours.mjs` (how: `interior/README.md`, last section) |
+| Two apartments side by side | `/[locale]/compare?a=B801&b=C1203` (`CompareExperience`): plan, area, rooms, floor and height, window direction and sun for each, the larger or higher marked; linked from every apartment page; all from `building.ts` and `layouts.ts` |
 | Floor, wall, furniture colours of the 3D models | Fixed in `data/finishes.ts` (no picker on the page) |
 | Room sizes and ceiling heights | "Rooms and sizes" table and the 2D plan |
 | Road, pavement and kerb surfaces in the 3D view | `public/textures/asphalt/`, `public/textures/pavement/`: Poly Haven's "Aerial Asphalt 01" (30 m tile), "Floor Tiles 09" (Ulaanbaatar's ribbed concrete slabs) and "Gravel Concrete 03", all CC0; put on the street models' materials by `three/streetPhotos.ts` |

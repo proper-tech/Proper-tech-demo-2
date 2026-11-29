@@ -1,5 +1,5 @@
-"""Put rendered tour pictures on the site: interior/renders/<scene>/<stop>.jpg -> public/tour-<block>/<floor>/<stop>.jpg
-(4096 x 2048) and <stop>-lo.jpg (1280 x 640, loads first and fills the strip of spots), top.png -> top.webp.
+"""Put rendered tour pictures on the site: interior/renders/<scene>/<stop>.jpg -> public/tour-<block>/<floor>/<stop>.webp
+(4096 x 2048) and <stop>-lo.webp (1280 x 640, loads first and fills the strip of spots), top.png -> top.webp.
 Run: python3 -I publish_blockd.py <repo root> <floor>   block D (scene D<floor> -> public/tour-d/<floor>)
      python3 -I publish_blockd.py <repo root> A2        the podium's floor 2 (scene A2 -> public/tour-a/2)
 """
@@ -20,8 +20,8 @@ for s in stops:
         continue
     im = Image.open(p).convert('RGB')
     hi = im if im.width >= 4096 else im
-    hi.save(os.path.join(dst, f'{s}.jpg'), 'JPEG', quality=85, optimize=True, progressive=True)
-    im.resize((1280, 640), Image.LANCZOS).save(os.path.join(dst, f'{s}-lo.jpg'), 'JPEG', quality=80, optimize=True, progressive=True)
+    hi.save(os.path.join(dst, f'{s}.webp'), 'WEBP', quality=84, method=6)
+    im.resize((1280, 640), Image.LANCZOS).save(os.path.join(dst, f'{s}-lo.webp'), 'WEBP', quality=80, method=6)
     print('pano', s, im.size)
 top = os.path.join(src, 'top.png')
 if os.path.exists(top):

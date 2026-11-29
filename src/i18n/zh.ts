@@ -483,6 +483,20 @@ const zh: Dict = {
     prevApt: '上一套公寓',
     nextApt: '下一套公寓',
   },
+  compare: {
+    title: '公寓对比',
+    description: '并排对比两套公寓：面积、房间、楼层和窗户朝向。',
+    lead: '选择两套公寓并排查看，较大或较高的一项会被标出。',
+    link: '与其他公寓对比',
+    block: '楼栋',
+    floor: '楼层',
+    apartment: '公寓',
+    plan: '户型',
+    baths: '卫生间',
+    facing: '窗户朝向',
+    height: '离地 {n} 米',
+    open: '打开公寓 {id}',
+  },
 };
 
 export default zh;

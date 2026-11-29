@@ -19,6 +19,7 @@ export const sitePaths = (): string[] => [
   '',
   '/views',
   '/drone',
+  '/compare',
   ...floorParams().map((p) => `/floors/${p.tower}/${p.floor}`),
   ...units.map((u) => `/apartments/${u.id}`),
 ];

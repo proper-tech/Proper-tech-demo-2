@@ -64,7 +64,7 @@ site's car; `D<floor>_cams.json` holds each floor's tour stops (block metres: x 
 **The published block D and block A panoramas are repainted (2026-11-29).** Block A's 12 pictures in
 `public/tour-a/{2,3}/` were made the same way as block D's (what shows through the glass there is the render's
 model of the complex, kept in place and repainted). Raise `rev` in `src/data/blockDTour.ts` / `podiumTour.ts`
-whenever these pictures change, or browsers keep the cached ones for a day. All 22 pictures in `public/tour-d/{0,1,2,3}/` are the
+whenever these pictures change, or browsers keep the cached ones for a day. The published pictures are WebP (`<stop>.webp`, `<stop>-lo.webp`), about 40% of a JPEG's weight. All 22 pictures in `public/tour-d/{0,1,2,3}/` are the
 renders repainted as photographs by Magnific's image model (auto mode, 2:1, 4K, 205 credits each), asked to keep
 every edge where it is and change only materials and light; each result was checked against its render, resized
 to 4096 × 2048, and its 360° join eased over 24 px. What shows through floor 1's glass and the car parks' strip

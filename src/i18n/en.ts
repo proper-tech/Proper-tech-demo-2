@@ -488,6 +488,20 @@ const en = {
     prevApt: 'Previous apartment',
     nextApt: 'Next apartment',
   },
+  compare: {
+    title: 'Compare apartments',
+    description: 'Two apartments side by side: area, rooms, floor and which way the windows face.',
+    lead: 'Pick two apartments to see them side by side. The larger or higher of the two is marked.',
+    link: 'Compare with another apartment',
+    block: 'Block',
+    floor: 'Floor',
+    apartment: 'Apartment',
+    plan: 'Plan',
+    baths: 'Bathrooms',
+    facing: 'Windows face',
+    height: '{n} m above ground',
+    open: 'Open apartment {id}',
+  },
 };
 
 export default en;
