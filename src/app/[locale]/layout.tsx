@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import '@fontsource-variable/geologica/index.css';
 import '@fontsource-variable/golos-text/index.css';
+import '@fontsource-variable/cormorant-garamond/index.css';
 import '../globals.css';
 import { Header } from '@/components/Header';
 import { getDict, htmlLang, isLocale, locales } from '@/i18n/config';
