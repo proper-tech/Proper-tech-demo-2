@@ -118,7 +118,8 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       tex.generateMipmaps = false;
       return tex;
     };
-    const hiKey = `${tour.base}/${current}.jpg`;
+    const rev = tour.rev ? `?v=${tour.rev}` : '';
+    const hiKey = `${tour.base}/${current}.jpg${rev}`;
     const cached = cache.current.get(hiKey);
     if (cached) {
       setTexture(cached);
@@ -127,7 +128,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
       return;
     }
     setLoading(true);
-    loader.load(`${tour.base}/${current}-lo.jpg`, (lo) => {
+    loader.load(`${tour.base}/${current}-lo.jpg${rev}`, (lo) => {
       if (!live) return;
       setTexture(prep(lo));
       setLoading(false);
@@ -363,7 +364,7 @@ export default function PanoTour({ tour, floorLabel }: { tour: PanoTourData; flo
           {tour.stops.map((s) => (
             <button key={s.id} type="button" className={s.id === current ? 'is-on' : undefined} onClick={() => go(s.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${tour.base}/${s.id}-lo.jpg`} alt="" loading="lazy" />
+              <img src={`${tour.base}/${s.id}-lo.jpg${tour.rev ? `?v=${tour.rev}` : ''}`} alt="" loading="lazy" />
               <span>{name(s.id)}</span>
             </button>
           ))}

@@ -16,13 +16,14 @@ import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
 import { dressStreet } from './streetPhotos';
 import { Sun, type SunSettings } from './Sun';
-import { fixPeople, usePeopleMotion } from './people';
+import { fixPeople, shiftWalkers, usePeopleMotion } from './people';
 import { useTraffic } from './traffic';
 import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { CityTrees, dressGround, dressRoofs } from './cityDressing';
 import { dressPodium } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
 import { CITY_URL } from './cityModel';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
@@ -82,9 +83,54 @@ function extrude(outline: Pt[], height: number) {
 
 
 /** Glass of block A (podium) and D, matched to the towers' glass: deeper blue, glossy, so the sky reflects. */
+/** Window frames and glazing bars of the podium (A-detail.glb, complex.glb): dark anodised aluminium, a soft
+ *  metallic sheen rather than the flat blue-black they read as. */
+const FRAME_METALS = new Set(['A Frame Metal', 'Dark Metal PodiumAO']);
+function aluminium(m: MeshStandardMaterial) {
+  m.color.set('#3A3F44');
+  m.metalness = 0.85;
+  m.roughness = 0.42;
+  m.envMapIntensity = 1.2;
+}
+
 const GLASS: Record<string, { color: string; roughness: number }> = {
   Glass: { color: '#0E2E5E', roughness: 0.12 },
   'Glass Shopfront': { color: '#16222F', roughness: 0.06 },
+};
+
+/** The podium's real inside for its glass (interiorGlass's hollow mode): the floors' heights and outline and the
+ *  cores (stairs, lifts, toilets, service rooms) as boxes, from the floor plans in data/podium.ts. The big halls
+ *  (the supermarket, the retail floors) are left open, as they are empty until let. */
+const box = (pts: [number, number][]) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+const OPEN = new Set(['hall', 'supermarket', 'retail', 'covered', 'escalators', 'parking']);
+const podiumCores = (n: number) => (podiumFloors.find((f) => f.floor === n)?.spaces ?? []).filter((x) => !OPEN.has(x.type)).map((x) => box(x.outline));
+/** The podium's columns: where the structural grid's lines cross inside it, clear of its outside wall and its
+ *  cores (site.json's grid; X7 is one 7.2 m bay east of X6). */
+const podiumColumns = (): [number, number][] => {
+  const us = [...site.grid.u, site.grid.u[site.grid.u.length - 1] + 7.2];
+  const inside = (u: number, v: number) => {
+    let c = false;
+    const p = podiumOutline;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > v !== p[j][1] > v && u < ((p[j][0] - p[i][0]) * (v - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    return c;
+  };
+  const edge = (u: number, v: number) =>
+    podiumOutline.some((a, i) => {
+      const b = podiumOutline[(i + 1) % podiumOutline.length];
+      const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+      const k = Math.max(0, Math.min(1, ((u - a[0]) * ex + (v - a[1]) * ey) / (ex * ex + ey * ey)));
+      return Math.hypot(a[0] + k * ex - u, a[1] + k * ey - v) < 1.0;
+    });
+  const cores = [...podiumCores(1), ...podiumCores(2)];
+  const out: [number, number][] = [];
+  for (const u of us)
+    for (const v of site.grid.v)
+      if (inside(u, v) && !edge(u, v) && !cores.some((b) => u > b[0] - 0.5 && u < b[2] + 0.5 && v > b[1] - 0.5 && v < b[3] + 0.5) && !out.some(([a, b]) => Math.hypot(a - u, b - v) < 2)) out.push([u, v]);
+  return out;
+};
+const PODIUM_HOLLOW = {
+  storeys: [podiumFloors.find((f) => f.floor === 2)!.z0, podiumFloors.find((f) => f.floor === 3)!.z0, podiumFloors.find((f) => f.floor === 3)!.z1, 0.35] as [number, number, number, number],
+  hollow: { outline: podiumOutline, coresGround: podiumCores(1), coresUpper: podiumCores(2), columns: podiumColumns() },
 };
 
 function Model() {
@@ -101,6 +147,7 @@ function Model() {
         // The podium's baked occlusion (PodiumA_AO) is black over most of its outer walls, which then
         // turn black wherever the sun is not on them, so it is left off.
         if (m.name.endsWith('PodiumAO')) (m as MeshStandardMaterial).aoMap = null;
+        if (FRAME_METALS.has(m.name)) aluminium(m as MeshStandardMaterial);
         const g = GLASS[m.name];
         if (g && 'color' in m) {
           (m as MeshStandardMaterial).color.set(g.color);
@@ -111,14 +158,15 @@ function Model() {
     });
     // the podium's folded cladding and its roof court's surfaces (podiumDressing.ts)
     dressPodium(scene);
-    // the podium's glass shows lit shops and offices behind it (interiorGlass.ts)
-    const shopGlass = interiorGlass('shop');
-    const officeGlass = interiorGlass('office');
+    // the roof court's shrubs move in the wind and vary in colour (vegetation.ts)
+    dressVegetation(scene);
+    // the podium's glass, shopfronts too, shows the podium's own empty floors behind it, traced from its plans
+    // (PODIUM_HOLLOW): the shops' shelves and offices drawn there before looked fake (the owner's request)
+    const officeGlass = interiorGlass('office', PODIUM_HOLLOW);
     scene.getObjectByName('Podium')?.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-      if (mesh.material.name === 'Glass Shopfront') mesh.material = shopGlass;
-      else if (mesh.material.name === 'Glass') mesh.material = officeGlass;
+      if (mesh.material.name === 'Glass Shopfront' || mesh.material.name === 'Glass') mesh.material = officeGlass;
     });
     // block D: its store on the ground floor, parking decks above (storeys from data/blockD.ts)
     const dGlass = interiorGlass('shop', { storeys: [4.5, 7.8, 10.8, 0.3], shopType: 0, parking: true });
@@ -156,7 +204,10 @@ function PodiumDetail() {
   useMemo(() => {
     registerNightGlow(scene);
     scene.traverse((o) => {
-      if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = mesh.receiveShadow = true;
+      if (!Array.isArray(mesh.material) && FRAME_METALS.has(mesh.material.name)) aluminium(mesh.material as MeshStandardMaterial);
     });
   }, [scene]);
   return <primitive object={scene} />;
@@ -188,7 +239,7 @@ const PODIUM_GLASS_URL = '/models/blocks/A-glass.glb';
 function PodiumGlass() {
   const { scene } = useGLTF(PODIUM_GLASS_URL, DRACO_URL);
   useMemo(() => {
-    const glass = interiorGlass('office');
+    const glass = interiorGlass('office', PODIUM_HOLLOW);
     scene.traverse((o) => {
       if ((o as Mesh).isMesh) (o as Mesh).material = glass;
     });
@@ -239,6 +290,10 @@ const TREE_FIX: Record<string, [number, number, number]> = {
 function Environment({ alone = false }: { alone?: boolean }) {
   const { scene, animations } = useGLTF(ENV_URL, DRACO_URL);
   usePeopleMotion(scene, animations);
+  useMemo(() => shiftWalkers(scene), [scene]);
+  // trees and shrubs in the wind, each its own green; lawns in clumps (vegetation.ts)
+  useMemo(() => dressVegetation(scene), [scene]);
+  useWind();
   // the complex alone: only the cars on the site's own stretch of street
   useTraffic(scene, alone ? 95 : null);
   // Compiled off-screen first (against the live scene's lights), then shown: adding it straight
@@ -265,6 +320,10 @@ function Environment({ alone = false }: { alone?: boolean }) {
       tree.scale.multiplyScalar(k || 1);
     }
     removeStrayKerbs(scene);
+    // the street benches outside the site go (the owner's request); the roof court keeps its own
+    scene.traverse((o) => {
+      if (/^Env_Bench/.test(o.name)) o.visible = false;
+    });
     registerNightGlow(scene);
     fixPeople(scene);
     // the big lawn round the site read as a park in a field: the real city (City) stands there instead, as in the film

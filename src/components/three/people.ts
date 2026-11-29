@@ -53,3 +53,28 @@ export function usePeopleMotion(root: Object3D | null, clips: AnimationClip[]) {
   // capped so a background tab coming back does not jump the walkers across the site
   useFrame((_, dt) => mixer?.update(Math.min(dt, 0.1)));
 }
+
+/** Walkers in the street model (environment.blend) whose paths went through the podium's overhang, a parked
+ *  car, a tree's trunk, a hedge or each other: each is moved, path and all, by (u, v) metres on the plan to
+ *  the nearest stretch of paving that keeps 0.6 m from everything and 1 m from the other walkers (checked
+ *  against the models' footprints when this was written). */
+const WALKER_SHIFTS: Record<string, [number, number]> = {
+  Env_Person_04: [2.25, 0.0],
+  Env_Person_07: [-0.35, -0.35],
+  Env_Person_08: [2.12, 2.12],
+  Env_Person_09: [-1.55, 5.8],
+  Env_Person_10: [1.0, 0.0],
+  Env_Person_13: [0.5, 0.0],
+};
+
+/** Moves those walkers once in a loaded street model (its scene is cached, so this may run again on it). */
+export function shiftWalkers(root: Object3D) {
+  for (const [name, [du, dv]] of Object.entries(WALKER_SHIFTS)) {
+    const o = root.getObjectByName(name);
+    if (!o || o.userData.shifted) continue;
+    o.userData.shifted = true;
+    o.position.x += du;
+    o.position.z -= dv; // plan v is three's -z
+  }
+}
+

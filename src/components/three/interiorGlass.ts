@@ -43,6 +43,16 @@ uniform float uTime;
 uniform vec2 uFocus;
 uniform vec4 uStorey;
 uniform float uShopType;
+uniform float uGroundShop;
+uniform float uHollow;
+uniform int uPolyN;
+uniform vec2 uPoly[24];
+uniform int uCoreGN;
+uniform vec4 uCoreG[24];
+uniform int uCoreUN;
+uniform vec4 uCoreU[24];
+uniform int uColN;
+uniform vec2 uCol[64];
 uniform float uParking;
 uniform vec3 uFarColor;
 uniform vec3 uFar;
@@ -246,6 +256,109 @@ vec3 furniture(float type, float a, float y, float W, float rid) {
   }
 }
 
+
+float cross2(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
+
+// The podium as it is: its real outline, storey heights and cores (from the floor plans), empty. The ray
+// from the eye through this point of the glass is followed into the building to the first floor, ceiling,
+// outside wall or core it meets, and that is drawn: so each pane shows exactly the space behind it.
+vec3 hollowColor(vec3 P, vec3 dRaw) {
+  vec3 d = normalize(dRaw);
+  float y = P.y;
+  float sl = uStorey.w;
+  float lv0, lv1;
+  bool ground;
+  if (y < uStorey.x - sl) { lv0 = 0.0; lv1 = uStorey.x - sl; ground = true; }
+  else if (y < uStorey.x) { return vec3(0.03); }
+  else if (y < uStorey.y - sl) { lv0 = uStorey.x; lv1 = uStorey.y - sl; ground = false; }
+  else if (y < uStorey.y) { return vec3(0.03); }
+  else { lv0 = uStorey.y; lv1 = uStorey.z - sl; ground = false; }
+  vec2 o = vec2(P.x, -P.z);
+  vec2 dir = vec2(d.x, -d.z);
+  float tMin = 200.0;
+  int what = 0; // 1 floor, 2 ceiling, 3 outside wall, 4 core
+  if (d.y < -1e-4) { tMin = (lv0 - y) / d.y; what = 1; }
+  else if (d.y > 1e-4) { tMin = (lv1 - y) / d.y; what = 2; }
+  for (int i = 0; i < 24; i++) {
+    if (i >= uPolyN) break;
+    vec2 a = uPoly[i];
+    vec2 b = i + 1 == uPolyN ? uPoly[0] : uPoly[i + 1];
+    vec2 e = b - a;
+    float den = cross2(dir, e);
+    if (abs(den) < 1e-6) continue;
+    float t = cross2(a - o, e) / den;
+    float sv = cross2(a - o, dir) / den;
+    // not the wall this pane is in
+    if (t > 0.3 && sv >= 0.0 && sv <= 1.0 && t < tMin) { tMin = t; what = 3; }
+  }
+  for (int i = 0; i < 24; i++) {
+    if (i >= (ground ? uCoreGN : uCoreUN)) break;
+    vec4 bx = ground ? uCoreG[i] : uCoreU[i];
+    vec2 inv = 1.0 / (abs(dir) + 1e-6) * sign(dir + 1e-9);
+    vec2 t0 = (bx.xy - o) * inv, t1 = (bx.zw - o) * inv;
+    vec2 tn = min(t0, t1), tf = max(t0, t1);
+    float tin = max(tn.x, tn.y), tout = min(tf.x, tf.y);
+    if (tin > 0.05 && tin < tout && tin < tMin) { tMin = tin; what = 4; }
+  }
+  // the structural columns, 60 cm square on the 7.2 m grid
+  for (int i = 0; i < 64; i++) {
+    if (i >= uColN) break;
+    vec2 c = uCol[i];
+    vec2 inv = 1.0 / (abs(dir) + 1e-6) * sign(dir + 1e-9);
+    vec2 t0 = (c - 0.3 - o) * inv, t1 = (c + 0.3 - o) * inv;
+    vec2 tn = min(t0, t1), tf = max(t0, t1);
+    float tin = max(tn.x, tn.y), tout = min(tf.x, tf.y);
+    if (tin > 0.05 && tin < tout && tin < tMin) { tMin = tin; what = 5; }
+  }
+  vec3 H = P + d * tMin;
+  vec2 h = vec2(H.x, -H.z);
+  float hy = H.y - lv0;
+  float room = lv1 - lv0;
+  vec3 col;
+  // how much of a metre one pixel covers here: fine patterns fade to their average beyond it, so the far end
+  // of a long hall does not shimmer
+  float px = length(fwidth(h)) + 1e-4;
+  if (what == 2) {
+    // a suspended ceiling of 0.6 m tiles, with a square light panel in the middle of every third tile
+    vec2 g = fract(h / 1.8);
+    float panel = (1.0 - smoothstep(0.17, 0.17 + px / 1.8, abs(g.x - 0.5))) * (1.0 - smoothstep(0.17, 0.17 + px / 1.8, abs(g.y - 0.5)));
+    vec2 tg = abs(fract(h / 0.6) - 0.5);
+    float seam = smoothstep(0.47, 0.5, max(tg.x, tg.y)) * (1.0 - smoothstep(0.02, 0.12, px));
+    float fade = smoothstep(0.08, 0.6, px);
+    panel = mix(panel, 0.115, fade);
+    col = mix(vec3(0.76, 0.76, 0.75) * (1.0 - 0.18 * seam), vec3(1.35, 1.34, 1.28), panel);
+  } else if (what == 1) {
+    // floor: light polished concrete with 1.2 m joints, the ceiling lights mirrored softly in it
+    vec2 g = abs(fract(h / 1.2) - 0.5);
+    float joint = smoothstep(0.485, 0.5, max(g.x, g.y)) * (1.0 - smoothstep(0.02, 0.15, px));
+    col = mix(vec3(0.55, 0.55, 0.54), vec3(0.42), joint);
+    vec3 r = vec3(d.x, -d.y, d.z);
+    vec2 hc = h + vec2(r.x, -r.z) * (room / max(r.y, 1e-3));
+    vec2 lg = fract(hc / 1.8);
+    float glint = (1.0 - smoothstep(0.12, 0.3, max(abs(lg.x - 0.5), abs(lg.y - 0.5)))) * (1.0 - smoothstep(0.1, 0.5, px));
+    col += vec3(0.16) * mix(glint, 0.06, smoothstep(0.1, 0.5, px));
+    // daylight from the glass falls on the floor near it
+    col += vec3(0.1, 0.1, 0.09) * (1.0 - smoothstep(0.0, 6.0, tMin)) * (1.0 - uNight);
+  } else if (what == 5) {
+    // columns: white plaster, a dark skirting at the foot
+    col = hy < 0.12 ? vec3(0.25) : vec3(0.84, 0.84, 0.82);
+  } else if (what == 4) {
+    // the cores (stairs, lifts, toilets): painted block walls, a dark skirting
+    col = hy < 0.12 ? vec3(0.25) : vec3(0.7, 0.69, 0.66);
+  } else if (what == 3) {
+    // the far outside wall seen from within: daylight through its glass above a low sill
+    col = hy > 0.9 && hy < room - 0.4 ? vec3(0.95, 0.97, 1.0) * mix(1.2, 0.35, uNight) : vec3(0.82, 0.81, 0.78);
+  } else {
+    col = vec3(0.8);
+  }
+  // soft shade where walls meet floor and ceiling, and the far end of the hall dimmer
+  if (what >= 3) col *= mix(0.72, 1.0, smoothstep(0.0, 0.7, min(hy, room - hy)));
+  // a little warmer light deeper in, where the lamps rather than the daylight light it
+  col *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), smoothstep(4.0, 20.0, tMin));
+  col *= mix(1.0, 0.6, smoothstep(6.0, 45.0, tMin));
+  return col * vec3(0.95, 0.97, 1.0);
+}
+
 vec3 interiorColor(vec3 P, vec3 d, vec3 N) {
   // storeys: floors at 0, uStorey.x and uStorey.y, the roof at uStorey.z, slabs uStorey.w thick
   // (podium: ground 0 – 4.1, second 4.7 – 7.7, third 8.3 – 11.3)
@@ -258,7 +371,8 @@ vec3 interiorColor(vec3 P, vec3 d, vec3 N) {
   else if (y < uStorey.y) { return vec3(0.03); }
   else { lv0 = uStorey.y; lv1 = uStorey.z - sl; fi = 2.0; }
   float h = lv1 - lv0;
-  bool shop = fi < 0.5; // the ground floor is shops whichever glass it is seen through
+  // the ground floor is shops whichever glass it is seen through, unless asked for offices there too
+  bool shop = fi < 0.5 && uGroundShop > 0.5;
 
   bool alongX = abs(N.x) > abs(N.z);
   float s = alongX ? -sign(N.x) : -sign(N.z);
@@ -388,11 +502,13 @@ const FRAG_EMISSIVE = /* glsl */ `
     vec3 glow;
     iCol = homeColor(vIPos, iRay, iN, rid, cu, W, glow);
     iCol = curtains(iCol, glow, abs(iN.x) > abs(iN.z) ? vIPos.z : vIPos.x, vIPos.y, rid, cu, W);
+  } else if (uHollow > 0.5) {
+    iCol = hollowColor(vIPos, iRay);
   } else {
     iCol = interiorColor(vIPos, iRay, iN);
   }
   // blinds in the offices' windows: pulled down to a different height in each room
-  if (uHome < 0.5 && uShop < 0.5 && vIPos.y > 4.4) {
+  if (uHome < 0.5 && uShop < 0.5 && uHollow < 0.5 && vIPos.y > 4.4) {
     float top = vIPos.y < 7.7 ? 7.3 : 10.9;
     bool alongX = abs(iN.x) > abs(iN.z);
     float u = alongX ? vIPos.z : vIPos.x;
@@ -437,9 +553,18 @@ export function nightFactor(elevation: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** Options for buildings other than the podium: its storeys (floors 2 and 3, roof, slab), a fixed
- *  ground-floor shop type (0 shop, 1 cafe, 2 boutique, 3 lobby) and parking decks upstairs. */
-export type InteriorOptions = { storeys?: [number, number, number, number]; shopType?: number; parking?: boolean };
+/** Options: the storeys (floors 2 and 3, roof, slab) for buildings other than the podium, a fixed
+ *  ground-floor shop type (0 shop, 1 cafe, 2 boutique, 3 lobby), parking decks upstairs, and groundShops:
+ *  false for offices on the ground floor as well (the podium, whose painted shops looked fake). */
+export type InteriorOptions = {
+  storeys?: [number, number, number, number];
+  shopType?: number;
+  parking?: boolean;
+  groundShops?: boolean;
+  /** Draw the building's real, empty inside instead (the podium): its outline in plan (u, v), at most 24
+   *  points, and its cores as boxes [u0, v0, u1, v1] on the ground floor and the floors above, at most 24 each. */
+  hollow?: { outline: [number, number][]; coresGround: number[][]; coresUpper: number[][]; columns?: [number, number][] };
+};
 
 export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
   const look = LOOKS[kind];
@@ -454,6 +579,18 @@ export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
     shader.uniforms.uFocus = interiorFocus;
     shader.uniforms.uStorey = { value: new Vector4(...(opts.storeys ?? [4.7, 8.3, 11.9, 0.6])) };
     shader.uniforms.uShopType = { value: opts.shopType ?? -1 };
+    shader.uniforms.uGroundShop = { value: opts.groundShops === false ? 0 : 1 };
+    const hol = opts.hollow;
+    const pad = <T,>(a: T[], n: number, z: T) => [...a.slice(0, n), ...Array(Math.max(0, n - a.length)).fill(z)];
+    shader.uniforms.uHollow = { value: hol ? 1 : 0 };
+    shader.uniforms.uPolyN = { value: Math.min(24, hol?.outline.length ?? 0) };
+    shader.uniforms.uPoly = { value: pad((hol?.outline ?? []).map(([u, v]) => new Vector2(u, v)), 24, new Vector2()) };
+    shader.uniforms.uCoreGN = { value: Math.min(24, hol?.coresGround.length ?? 0) };
+    shader.uniforms.uCoreG = { value: pad((hol?.coresGround ?? []).map((b) => new Vector4(b[0], b[1], b[2], b[3])), 24, new Vector4()) };
+    shader.uniforms.uCoreUN = { value: Math.min(24, hol?.coresUpper.length ?? 0) };
+    shader.uniforms.uCoreU = { value: pad((hol?.coresUpper ?? []).map((b) => new Vector4(b[0], b[1], b[2], b[3])), 24, new Vector4()) };
+    shader.uniforms.uColN = { value: Math.min(64, hol?.columns?.length ?? 0) };
+    shader.uniforms.uCol = { value: pad((hol?.columns ?? []).map(([u, v]) => new Vector2(u, v)), 64, new Vector2()) };
     shader.uniforms.uParking = { value: opts.parking ? 1 : 0 };
     shader.uniforms.uReflBoost = { value: look.refl };
     shader.uniforms.uTint = { value: look.tint };
@@ -468,6 +605,6 @@ export function interiorGlass(kind: InteriorKind, opts: InteriorOptions = {}) {
       .replace('#include <emissivemap_fragment>', FRAG_EMISSIVE)
       .replace('#include <aomap_fragment>', FRAG_REFL);
   };
-  m.customProgramCacheKey = () => `interior-glass-${kind}`; // the options are uniforms only
+  m.customProgramCacheKey = () => `interior-glass-${kind}${opts.hollow ? '-hollow' : ''}`; // the options are uniforms only
   return m;
 }

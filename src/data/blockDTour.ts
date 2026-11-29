@@ -32,7 +32,13 @@ export interface PanoTourData {
   top: { src: string; rect: [number, number, number, number] };
   /** Camera height above the floor. */
   eye: number;
+  /** Version of the panoramas, added to their addresses. They are cached for a day, so a visitor who has seen
+   *  the old pictures keeps them unless this changes: raise it whenever the pictures are replaced. */
+  rev?: string;
 }
+
+/** Block D's panoramas were repainted as photographs on 2026-11-29 (interior/README.md). */
+const D_REV = '2';
 
 const door = (u: number, v: number): [number, number, number] => [u, v, 1.1];
 const spot = (u: number, v: number): [number, number, number] => [u, v, 0.15];
@@ -40,6 +46,7 @@ const spot = (u: number, v: number): [number, number, number] => [u, v, 0.15];
 /** The car parks: the aisle from end to end, and the spots by the stair door and the ramps. */
 const park = (floor: number, stops: PanoStop[], links: Record<string, string[]>): PanoTourData => ({
   base: `/tour-d/${floor}`,
+  rev: D_REV,
   eye: 1.55,
   top: { src: `/tour-d/${floor}/top.webp`, rect: [-0.6, -0.6, 21.4, 30.6] },
   stops,
@@ -51,6 +58,7 @@ const park = (floor: number, stops: PanoStop[], links: Record<string, string[]>)
 export const blockDTours: Partial<Record<number, PanoTourData>> = {
   1: {
     base: '/tour-d/1',
+    rev: D_REV,
     eye: 1.55,
     top: { src: '/tour-d/1/top.webp', rect: [-0.6, -0.6, 21.4, 30.6] },
     stops: [

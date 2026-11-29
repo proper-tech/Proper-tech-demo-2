@@ -237,6 +237,7 @@ const en = {
   tour: {
     surroundPhoto: 'Real photo',
     surroundRender: '3D render',
+    surroundNone: 'No surroundings',
     surround: 'Surroundings',
     label: '360° tour',
     street: '360° street view',
@@ -339,7 +340,7 @@ const en = {
       4: 'The playground on the podium roof, between the two towers.',
     },
     use: { 1: 'Supermarket, entrance halls', 2: 'Retail hall', 3: 'Retail hall', 4: 'Roof playground' },
-    hint: 'Drag to rotate, scroll to zoom. Point at a space to find it in the list.',
+    hint: 'Drag to rotate, scroll to zoom. Point at a space to see what it is.',
     total: 'Floor area (room schedule)',
     towerApartments: 'Apartments from this floor up',
     playgroundFacts: 'Three play sets, eight exercise machines and 110 m² of rubber surfacing.',

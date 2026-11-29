@@ -18,6 +18,7 @@ import { Furniture } from './Furniture';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { CameraRig, ROOF_SPOTS, type Pt3, type Tour } from './Tour';
 import { dressRoofCourt } from './podiumDressing';
+import { dressVegetation, useWind } from './vegetation';
 import { interiorGlass } from './interiorGlass';
 import { CITY_URL } from './cityModel';
 
@@ -38,8 +39,8 @@ interface Props {
   /** A rendered top view of the floor (podiumTour.ts) and the site-plan rectangle it covers: drawn
    *  instead of the floor tiles, cores and furniture. */
   photo?: { src: string; rect: [number, number, number, number] };
-  /** Walking the roof court: its surroundings as the drone's photograph or the 3D city (default). */
-  surround?: 'photo' | 'render';
+  /** Walking the roof court: its surroundings as the drone's photograph, the 3D city (default) or none. */
+  surround?: 'photo' | 'render' | 'none';
   /** Called once the view has drawn its first frames with its models in (the page's arrival cover lifts then). */
   onReady?: () => void;
 }
@@ -249,6 +250,7 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     const g = new Group();
     for (const o of scene.children) if (o.name.startsWith('RG_')) g.add(SkeletonUtils.clone(o));
     dressRoofCourt(g); // rubber granules, grass, the slabs' grain (podiumDressing.ts)
+    dressVegetation(g); // shrubs in the wind, each its own green (vegetation.ts)
     g.traverse((o) => {
       const m = o as Mesh & { isSkinnedMesh?: boolean };
       if (!m.isMesh) return;
@@ -258,6 +260,7 @@ function RoofGarden({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
     return g;
   }, [scene]);
   usePeopleMotion(garden, animations);
+  useWind();
   // lifted onto the playground's floor tile (3 cm) so the paving is not hidden under it
   return <primitive object={garden} position={[-cu, -z0 + 0.03, cv]} />;
 }
@@ -474,11 +477,26 @@ function Skyline() {
  *  the overview keeps the page's plain background. */
 const SKY = '#DCE1E7';
 
+/** No surroundings: the complex alone under the same pale sky, with nothing round it. */
+function PlainSky() {
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    const before = scene.background;
+    scene.background = new Color(SKY);
+    return () => {
+      scene.background = before;
+    };
+  }, [scene]);
+  return null;
+}
+
 function CityRound({ cu, cv, z0 }: { cu: number; cv: number; z0: number }) {
   const { scene: city } = useGLTF(CITY_URL, DRACO_URL);
   const scene = useThree((st) => st.scene);
   const copy = useMemo(() => {
     const c = city.clone(true);
+    // the building view hides this same (cached) model for «Sebotse only», and a clone keeps that: show it
+    c.visible = true;
     c.traverse((o) => {
       const m = o as Mesh;
       if (m.isMesh) m.raycast = noRay;
@@ -718,7 +736,7 @@ export default function PodiumScene({ floor, layer, hovered, onHover, onOpen, to
       )}
 
       {terrace && tour.kind !== 'overview' && (
-        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : <CityRound cu={cu} cv={cv} z0={floor.z0} />}</Suspense>
+        <Suspense fallback={null}>{surround === 'photo' ? <Skyline /> : surround === 'render' ? <CityRound cu={cu} cv={cv} z0={floor.z0} /> : <PlainSky />}</Suspense>
       )}
       <Projector anchors={anchors} layer={layer} />
     </SafeCanvas>
