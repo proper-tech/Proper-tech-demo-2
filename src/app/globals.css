@@ -849,6 +849,11 @@ html[data-scrolled] .site-header.is-over .languages a[aria-current] {
   height: calc(100dvh - var(--header));
 }
 
+/* the podium's floors: the 3D view alone, the full width */
+.floor.is-wide {
+  grid-template-columns: 1fr;
+}
+
 .apt-stage,
 .floor-stage {
   position: relative;

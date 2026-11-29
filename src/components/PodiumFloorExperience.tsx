@@ -232,7 +232,8 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
   }, [cover, drawn]);
 
   return (
-    <div className="floor">
+    // the podium shows only its 3D view, the full width (the owner's request); block D keeps its list of rooms
+    <div className={isD ? 'floor' : 'floor is-wide'}>
       <section className={dTour ? 'floor-stage is-tour' : isD && view === 'walk' ? 'floor-stage is-walk' : 'floor-stage'}>
         {pano && dTour && <PanoTour tour={pano} floorLabel={isD ? blockDLabel(floor) : floorName(floor)} />}
         <div className={view === '2d' || photo || dTour ? 'stage-canvas is-hidden' : 'stage-canvas'}>
@@ -403,63 +404,65 @@ export function PodiumFloorExperience({ floor, tower, block }: { floor: number; 
         {cover && <div className={`arrive-cover${cover === 'off' ? ' is-off' : ''}`} onTransitionEnd={() => setCover(null)} />}
       </section>
 
-      <aside className="apt-panel">
-        <ul className="unit-list">
-          {listed.map((s) => {
-            const body = (
-              <>
-                <span className="unit-id">{s.no ?? s.tower ?? '↑'}</span>
-                <span className="unit-info">
-                  <b>{spaceName(t, s)}</b>
-                  {detail(s)}
-                </span>
-                {s.tower && <span className="unit-open">{fmt(t.home.openFloor, { n: FLOOR_MIN })}</span>}
-              </>
-            );
-            return (
-              <li key={s.id} className={hovered === s.id ? 'is-hovered' : undefined} onMouseEnter={() => setHovered(s.id)} onMouseLeave={() => setHovered(null)}>
-                {s.tower ? <Link href={towerHref(s)}>{body}</Link> : <div className="is-static">{body}</div>}
-              </li>
-            );
-          })}
-        </ul>
-        {pf.total !== undefined && (
-          <p className="podium-total">
-            {t.podium.total}: <b>{m(pf.total)} m²</b>
-          </p>
-        )}
-        {isD && (
-          <p className="podium-total">
-            {fmt(t.blockD.level, { z: level(pf.z0), h: (pf.z1 - pf.z0).toFixed(1) })}
-            <br />
-            {t.blockD.size}
-          </p>
-        )}
-        <p className="podium-note">{t.podium.source}</p>
-        <nav className="apt-nav">
-          {tower ? (
-            <Link href={`/${locale}/floors/${tower}/${FLOOR_MAX}`}>
-              <span>{t.floor.prev}</span>
-              {FLOOR_MAX}
-            </Link>
-          ) : floor > first ? (
-            <Link href={`/${locale}/floors/${key}/${label(floor - 1)}`}>
-              <span>{t.floor.prev}</span>
-              {label(floor - 1)}
-            </Link>
-          ) : (
-            <span />
+      {isD && (
+        <aside className="apt-panel">
+          <ul className="unit-list">
+            {listed.map((s) => {
+              const body = (
+                <>
+                  <span className="unit-id">{s.no ?? s.tower ?? '↑'}</span>
+                  <span className="unit-info">
+                    <b>{spaceName(t, s)}</b>
+                    {detail(s)}
+                  </span>
+                  {s.tower && <span className="unit-open">{fmt(t.home.openFloor, { n: FLOOR_MIN })}</span>}
+                </>
+              );
+              return (
+                <li key={s.id} className={hovered === s.id ? 'is-hovered' : undefined} onMouseEnter={() => setHovered(s.id)} onMouseLeave={() => setHovered(null)}>
+                  {s.tower ? <Link href={towerHref(s)}>{body}</Link> : <div className="is-static">{body}</div>}
+                </li>
+              );
+            })}
+          </ul>
+          {pf.total !== undefined && (
+            <p className="podium-total">
+              {t.podium.total}: <b>{m(pf.total)} m²</b>
+            </p>
           )}
-          {!tower && floor < last ? (
-            <Link href={`/${locale}/floors/${key}/${label(floor + 1)}`}>
-              <span>{t.floor.next}</span>
-              {label(floor + 1)}
-            </Link>
-          ) : (
-            <span />
+          {isD && (
+            <p className="podium-total">
+              {fmt(t.blockD.level, { z: level(pf.z0), h: (pf.z1 - pf.z0).toFixed(1) })}
+              <br />
+              {t.blockD.size}
+            </p>
           )}
-        </nav>
-      </aside>
+          <p className="podium-note">{t.podium.source}</p>
+          <nav className="apt-nav">
+            {tower ? (
+              <Link href={`/${locale}/floors/${tower}/${FLOOR_MAX}`}>
+                <span>{t.floor.prev}</span>
+                {FLOOR_MAX}
+              </Link>
+            ) : floor > first ? (
+              <Link href={`/${locale}/floors/${key}/${label(floor - 1)}`}>
+                <span>{t.floor.prev}</span>
+                {label(floor - 1)}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {!tower && floor < last ? (
+              <Link href={`/${locale}/floors/${key}/${label(floor + 1)}`}>
+                <span>{t.floor.next}</span>
+                {label(floor + 1)}
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        </aside>
+      )}
     </div>
   );
 }
