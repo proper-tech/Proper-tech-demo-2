@@ -30,25 +30,16 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
  *  the map itself, lined up with the frames either side of it by the roads, and it runs straight into the towers'
  *  move without stopping, so the joins don't show. The whole map stretch (from the climb into it to the towers'
  *  rise) was then sharpened with Magnific's precision video upscale and colour-matched to the rest; the map's lines,
- *  labels and distances keep their shapes. The interior, roof and wide frames were sharpened with Magnific first.
- *  That upscale smeared the satellite picture, though, so cut 10 puts the map film's own frames back wherever the
- *  film shows them unchanged (the city's outline and the dive, the roads and the routes: about 11 of the 17 s):
- *  each frame takes its detail from the location film's 1440p master and its colour, light and vignette from the
- *  graded film, at that frame's own time. It also remakes the rest of the map stretch from those sharp frames:
- *  the climb out of the roof garden into the map is a Seedance 2.5 clip (Higgsfield) and the towers' rise out of
- *  the plot a Kling 2.5 clip (Magnific), each between a frame of the film and a graded frame of the map; the
- *  routes-return shot is made again by the same script from the sharp frames (the routes' last frame and the map
- *  film's roads-only frame); the zoom onto the site is the map film's own zoom out, backwards and eased. The
- *  move across the map to the roads is still the earlier Kling clip. Frame times are cut 9's up to the towers'
- *  rise, so the portrait cut's pan still holds. The film is a visualisation, and says so on the page. The still is the sunset render the film opens on, shown at once in the size the screen
+ *  labels and distances keep their shapes. The interior, roof and wide frames were sharpened with Magnific first. The film is a visualisation, and
+ *  says so on the page. The still is the sunset render the film opens on, shown at once in the size the screen
  *  needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
  *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
-const HERO_FILM = '/media/hero-film-10.mp4';
+const HERO_FILM = '/media/hero-film-9.mp4';
 /** Where the film is over its map, in seconds: from just before the climb into it (7.9 s) to the towers standing
- *  whole again (27.1 s; the new towers clip stands them up later than cut 9's did). The name and its lines step aside meanwhile so the map's own labels and routes read, and
+ *  whole again (26.27 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
  *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
-const HERO_FILM_MAP = '7.4 27.1';
+const HERO_FILM_MAP = '7.4 26.27';
 /** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
  *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
  *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
