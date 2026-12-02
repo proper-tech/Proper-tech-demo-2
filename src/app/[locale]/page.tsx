@@ -17,10 +17,11 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
 // four ways to explore as photo cards, the apartment types in a sideways row, the site plan on an amber band and
 // a contact close. Motion.tsx (mounted last) starts the film, fades things in and counts the figures.
 
-/** The hero film: 41 s, looping. Four shots of the complex at sunset, cut from Kling 2.5 clips (Magnific) animated
- *  from frames of it (a drone push towards the towers that carries on into a slow orbit to the right round the
- *  complex, 12.7 s from a MAGI-2 clip made with Higgsfield from the push's last frame and graded to it, so the join
- *  doesn't show (scripts/hero-film-12.sh), a rise between them past the glass corners, a slide along an
+/** The hero film: 43 s, looping. Four shots of the complex at sunset, cut from Kling 2.5 clips (Magnific) animated
+ *  from frames of it (a drone push towards the towers that carries on into a slow climb, pulling back until the
+ *  neighbourhood round the complex shows, 14.8 s from a MAGI-2 clip made with Higgsfield from the push's last frame,
+ *  slowed by half and graded to it, so the join doesn't show (scripts/hero-film-13.sh), a rise between them past
+ *  the glass corners, a slide along an
  *  apartment's oak dining table, the roof garden with people). Then the camera climbs until the city becomes the
  *  location film's map (location-film/), warmed to the sunset light and sped up: Ulaanbaatar's outline and the dive
  *  into the city (2.5-7 s of that film), the main roads drawing in, the routes to Bayanburd roundabout, Sükhbaatar
@@ -37,11 +38,11 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
  *  needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
  *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
-const HERO_FILM = '/media/hero-film-12.mp4';
-/** Where the film is over its map, in seconds: from just before the climb into it (20.6 s) to the towers standing
- *  whole again (38.98 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
+const HERO_FILM = '/media/hero-film-13.mp4';
+/** Where the film is over its map, in seconds: from just before the climb into it (22.73 s) to the towers standing
+ *  whole again (41.1 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
  *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
-const HERO_FILM_MAP = '20.11 38.98';
+const HERO_FILM_MAP = '22.23 41.1';
 /** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
  *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
  *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
