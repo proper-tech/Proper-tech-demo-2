@@ -3,12 +3,15 @@
 
 The drone's photograph was laid behind block D's glass by podium_outside.py (commit d82a946 has those pictures). The
 glass is found in one of two ways:
-- from the rendered outside-glass masks, interior/hd/D<floor>/mask/<stop>.png (render_d_masks.bat), which follow
-  the frames, the plants and everything else in front of the glass exactly. This is the way to use.
-- without them, by comparing each view with the picture from before the view was laid in (commit 03d2e0d^, as JPEG):
-  the view is that picture with the photograph blended over its glass at 0.9 (outside_glass.KEEP), so a pixel of
-  glass fits that blend closely and any other pixel does not. Where the photograph happens to look like the old
-  picture this cannot tell them apart, so the edges along frames and plants come out rough.
+- from the rendered outside-glass masks, interior/hd/D<floor>/mask/<stop>.png (render_d_masks.bat). The render's
+  frames sit a few pixels off the repainted picture's, so panes() cuts the picture from before the view went in
+  (commit 03d2e0d^, as JPEG), where the frames are crisp, along its own edges and frames, and takes as glass the pieces
+  the render mostly calls glass. Around the windows that picture is frosted; elsewhere the published one is kept.
+  This is the way to use.
+- without them, by comparing each view with the picture from before the view was laid in: the view is that picture
+  with the photograph blended over its glass at 0.9 (outside_glass.KEEP), so a pixel of glass fits that blend closely
+  and any other pixel does not. Where the photograph happens to look like the old picture this cannot tell them
+  apart, so the edges along frames and plants come out rough.
 Either way it starts from the pictures with the view (d82a946), so it can be run again. Needs numpy, Pillow and
 OpenCV (cv2). Run from the repository root: python3 -I interior/tools/frost_blockd.py [floors] [stops]
 """
@@ -142,13 +145,129 @@ def glass(old, new, sphere):
     return b
 
 
-def frost(new, b):
-    # a pixel wider than the glass and softened as podium_outside.py laid the photograph in (a blur of 1.2), so none
-    # of the photograph's blended edge is left
-    m = cv2.GaussianBlur(cv2.dilate(b.astype(np.float32), np.ones((3, 3), np.uint8)), (0, 0), 1.2)[..., None]
+# Windows of the render that the repainted picture shows in other places, behind other things (the car lifts in the
+# workshop): boxes (x0, y0, x1, y1) of the 4096 x 2048 picture where the mask is not used, and the picture is put back
+# as it was before the photograph went in.
+# Patches laid over a view after it is frosted, at (x, y) of the 4096 x 2048 picture: the two small windows behind the
+# car lift in the lifts view, frosted by Magnific's retouch (classic, precise, 10 credits; 2026-11-30) and tidied by
+# hand, since neither the render's mask nor the fit can find them behind the lift.
+PATCHES = {(1, 'lifts'): ('interior/patches/d1_lifts.png', (128, 750))}
+
+HIDDEN = {
+    (1, 'workshop'): [(680, 960, 880, 1060)],
+    (1, 'lifts'): [(480, 920, 800, 1070)],
+    (1, 'pit'): [(700, 960, 890, 1060)],
+}
+
+
+def share(label, n, b):
+    """For each labelled piece, how much of it the render calls glass."""
+    size = np.bincount(label.ravel(), minlength=n)
+    return np.bincount(label.ravel(), weights=b.ravel(), minlength=n) / np.maximum(size, 1)
+
+
+def panes(old, b, reach=15):
+    """The glass as the picture has it. The render's mask is a few pixels off the repainted picture's frames, so the
+    picture is cut along its own edges and frames (straight dark lines near the render's frames) into pieces, and a
+    piece is glass where the render mostly calls it glass. Within 7 pixels of a frame, slivers the render left are
+    glass too; so is anything enclosed between glass and frames that the render calls glass (the city seen through
+    it), and each pane is filled out to its convex shape strip by strip, since frames are straight."""
+    hard = (b > 0.5).astype(np.uint8)
+    region = cv2.dilate(hard, np.ones((2 * reach + 1, 2 * reach + 1), np.uint8))
+    grey = cv2.cvtColor(old.clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+    dark = (grey < 100).astype(np.uint8)
+    frame = np.zeros_like(dark)
+    for degrees in range(0, 180, 10):
+        frame |= cv2.morphologyEx(dark, cv2.MORPH_OPEN, (line_kernel(25, degrees) > 0).astype(np.uint8))
+    frame &= cv2.dilate(1 - hard, np.ones((13, 13), np.uint8))
+    edges = (cv2.Canny(cv2.GaussianBlur(grey, (3, 3), 0), 30, 80) > 0).astype(np.uint8)
+    rim = cv2.morphologyEx(hard, cv2.MORPH_GRADIENT, np.ones((2, 2), np.uint8))
+    cut = frame | edges | rim
+    n, label = cv2.connectedComponents(((region > 0) & (cut == 0)).astype(np.uint8), connectivity=4)
+    vote = share(label, n, b) > 0.5
+    vote[0] = False
+    g = vote[label].astype(np.uint8)
+    # the cuts inside the glass (edges of what is seen through it) are glass, unless they are frame
+    inside = cv2.erode(g | cut, np.ones((3, 3), np.uint8)) & cv2.dilate(g, np.ones((3, 3), np.uint8))
+    g |= cut & (1 - frame) & inside
+    # thin slivers between the glass and a frame
+    other = (1 - g) & region
+    thin = other & (1 - cv2.morphologyEx(other, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))) & (1 - frame)
+    g |= thin & cv2.dilate(g, np.ones((7, 7), np.uint8))
+    # enclosed between glass and frames, and glass to the render: the city seen through the glass
+    rest = ((1 - g) & (1 - frame)).astype(np.uint8)
+    rest[region == 0] = 1
+    n, label = cv2.connectedComponents(rest, connectivity=4)
+    outside = np.zeros(n, bool)
+    outside[np.unique(label[region == 0])] = True
+    seen = ~outside & (share(label, n, b) > 0.3)
+    seen[0] = False
+    g[seen[label] & (rest > 0)] = 1
+    return hulls(g, b)
+
+
+def hulls(g, b, size=48):
+    """Each pane filled out to its convex shape, in strips of 48 pixels (a panorama curves its transoms), where the
+    render calls it glass: the city seen through the glass along a frame leaves dents in a pane."""
+    out = g.copy()
+    n, label, stats, _ = cv2.connectedComponentsWithStats(g, connectivity=8)
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if area < 200:
+            continue
+        pane = (label[y:y + h, x:x + w] == i).astype(np.uint8)
+        fill = np.zeros_like(pane)
+        for across in (False, True):
+            for s0 in range(0, h if across else w, size):
+                part = pane[s0:s0 + size, :] if across else pane[:, s0:s0 + size]
+                points = cv2.findNonZero(part)
+                if points is None or len(points) < 3:
+                    continue
+                canvas = np.zeros_like(part)
+                cv2.fillConvexPoly(canvas, cv2.convexHull(points), 1)
+                if across:
+                    fill[s0:s0 + size, :] |= canvas
+                else:
+                    fill[:, s0:s0 + size] |= canvas
+        out[y:y + h, x:x + w] |= fill & (b[y:y + h, x:x + w] > 0.5)
+    return out
+
+
+def frost(new, b, crisp=False):
+    # on the picture with the photograph, a pixel wider than the glass and softened as podium_outside.py laid the
+    # photograph in (a blur of 1.2), so none of its blended edge is left; on the picture from before it, as cut
+    if crisp:
+        m = cv2.GaussianBlur(b.astype(np.float32), (0, 0), 0.6)[..., None]
+    else:
+        m = cv2.GaussianBlur(cv2.dilate(b.astype(np.float32), np.ones((3, 3), np.uint8)), (0, 0), 1.2)[..., None]
     pane = 0.06 * cv2.GaussianBlur(new, (0, 0), 150) + 0.94 * FROST
     pane = pane + np.random.default_rng(0).normal(0, 1.2, m.shape).astype(np.float32)
     return Image.fromarray((new * (1 - m) + pane * m).clip(0, 255).astype(np.uint8))
+
+
+def signs(im, old, b):
+    """The yellow floor numbers painted across a window's lower edge (the 3 on floor 3's ramp), put back as they were
+    before the photograph went in: the frost, and Magnific's tiles, cut off the part over the glass. Only large yellow
+    shapes that reach past the glass count, so nothing yellow seen through the glass comes back."""
+    hsv = cv2.cvtColor(old.clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    yellow = ((hsv[..., 0] > 15) & (hsv[..., 0] < 35) & (hsv[..., 1] > 100) & (hsv[..., 2] > 100)).astype(np.uint8)
+    n, label, stats, _ = cv2.connectedComponentsWithStats(yellow, connectivity=8)
+    near = cv2.dilate((b > 0.3).astype(np.uint8), np.ones((9, 9), np.uint8))
+    keep = np.zeros_like(yellow)
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if area < 1500:
+            continue
+        shape = label[y:y + h, x:x + w] == i
+        over = near[y:y + h, x:x + w][shape]
+        if over.any() and (1 - over).mean() > 0.3:
+            keep[y:y + h, x:x + w] |= shape.astype(np.uint8)
+    if not keep.any():
+        return im, 0
+    # a pixel wider, for the sign's own darker rim, and softened a little
+    k = cv2.GaussianBlur(cv2.dilate(keep, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.8)[..., None]
+    out = rgb(im) * (1 - k) + old * k
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8)), int(keep.sum())
 
 
 sphere0 = rgb(Image.open(SPHERE))
@@ -169,21 +288,37 @@ for floor in FLOORS:
         new = rgb(Image.open(io.BytesIO(view.stdout)))
         h, w = new.shape[:2]
         mask = f'interior/hd/D{floor}/mask/{stop}.png'
+        before = subprocess.run(['git', 'show', f'{BEFORE}:{folder}/{stop}.jpg'], capture_output=True)
+        old = rgb(Image.open(io.BytesIO(before.stdout))) if before.returncode == 0 else None
         if os.path.exists(mask):
             # the render's own mask: white is the outside glass, antialiased at its edges
             b = np.asarray(Image.open(mask).convert('L').resize((w, h), Image.LANCZOS)).astype(np.float32) / 255
             how = 'mask'
+            rendered = (b > 0.5).astype(np.uint8)  # the hidden windows too, where the photograph went over the lifts
+            for x0, y0, x1, y1 in HIDDEN.get((floor, stop), []):
+                b[y0:y1, x0:x1] = 0
+            if old is not None and old.shape == new.shape:
+                # the picture from before the view went in has the frames crisp: frost it along its own glass. Only
+                # around the windows, since the published pictures were mended elsewhere since (the ramps' zenith).
+                near = cv2.dilate(rendered, np.ones((41, 41), np.uint8)).astype(np.float32)
+                near = cv2.GaussianBlur(near, (0, 0), 3)[..., None]
+                new, b, how = new * (1 - near) + old * near, panes(old, b), 'picture'
         else:
-            before = subprocess.run(['git', 'show', f'{BEFORE}:{folder}/{stop}.jpg'], capture_output=True)
-            if before.returncode:
+            if old is None:
                 print('no earlier picture for', folder, stop, file=sys.stderr)
                 continue
-            old = rgb(Image.open(io.BytesIO(before.stdout)))
             sphere = cv2.resize(sphere0, (w, h), interpolation=cv2.INTER_LANCZOS4)
             sphere = np.roll(sphere, -int(round(TURN * w)), axis=1)
             b = glass(old, new, sphere).astype(np.float32)
             how = 'fit'
-        im = frost(new, b)
+        im = frost(new, b, crisp=how == 'picture')
+        if (floor, stop) in PATCHES:
+            patch, at = PATCHES[(floor, stop)]
+            im.paste(Image.open(patch).convert('RGB'), at)
+        if old is not None and old.shape == new.shape:
+            im, kept = signs(im, old, b)
+            if kept:
+                print(folder, stop, f'{kept} pixels of painted sign put back')
         im.save(f'{folder}/{stop}.webp', 'WEBP', quality=84, method=6)
         im.resize((1280, 640), Image.LANCZOS).save(f'{folder}/{stop}-lo.webp', 'WEBP', quality=80, method=6)
         print(folder, stop, f'{b.mean():.1%} glass ({how})')
