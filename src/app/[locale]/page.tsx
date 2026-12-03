@@ -17,7 +17,7 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
 // four ways to explore as photo cards, the apartment types in a sideways row, the site plan on an amber band and
 // a contact close. Motion.tsx (mounted last) starts the film, fades things in and counts the figures.
 
-/** The hero film: 28 s, looping. Four shots of the complex at sunset, cut from Kling 2.5 clips (Magnific) animated
+/** The hero film: 43.8 s, looping. Four shots of the complex at sunset, cut from Kling 2.5 clips (Magnific) animated
  *  from frames of it (a drone push towards the towers, a rise between them past the glass corners, a slide along an
  *  apartment's oak dining table, the roof garden with people). Then the camera climbs until the city becomes the
  *  location film's map (location-film/), warmed to the sunset light and sped up: Ulaanbaatar's outline and the dive
@@ -31,11 +31,14 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
  *  move without stopping, so the joins don't show. The whole map stretch (from the climb into it to the towers'
  *  rise) was then sharpened with Magnific's precision video upscale and colour-matched to the rest; the map's lines,
  *  labels and distances keep their shapes. The interior, roof and wide frames were sharpened with Magnific first. The film is a visualisation, and
- *  says so on the page. The still is the sunset render the film opens on, shown at once in the size the screen
+ *  says so on the page. After that, 15.75 s more: MAGI-2 (Higgsfield) made a drone move from the film's last frame to
+ *  its first, rising and drawing back, going slowly round the towers and settling on the opening frame again, so the
+ *  film still loops without a seam (scripts/hero-orbit-splice.py; the first 28 s are cut 9's frames at their own
+ *  times). The still is the sunset render the film opens on, shown at once in the size the screen
  *  needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
  *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
 const HERO = '/media/hero-sunset';
-const HERO_FILM = '/media/hero-film-9.mp4';
+const HERO_FILM = '/media/hero-film-12.mp4';
 /** Where the film is over its map, in seconds: from just before the climb into it (7.9 s) to the towers standing
  *  whole again (26.27 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
  *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
@@ -74,7 +77,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <main className="home">
       <section className="story">
-        {/* the hero: a 27-second film of the complex and its place in the city (page top), playing in a loop behind the
+        {/* the hero: a 44-second film of the complex and its place in the city (page top), playing in a loop behind the
             name. The still shows at once; Motion.tsx starts the film once the page has loaded, and not at all for
             reduced motion or on a slow or data-saving connection. The button pauses it (a loop over 5 s must
             have one). */}
