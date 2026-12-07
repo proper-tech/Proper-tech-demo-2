@@ -12,6 +12,7 @@ import {
   Vector3,
 } from 'three';
 import { interiorNight, interiorTime } from './interiorGlass';
+import { tickMediaScreen } from './mediaScreen';
 
 // Outdoor lighting for the evening and night, driven by interiorNight (the sun's height, Sun.tsx):
 // lamps, LED strips, canopy lights and car lights glow brighter, the street lights throw pools of
@@ -47,11 +48,12 @@ export function registerNightGlow(root: Object3D) {
   });
 }
 
-/** Updates the glow and the homes' clock every frame. */
+/** Updates the glow, the homes' clock and the media screen's pictures every frame. */
 export function NightDriver() {
   const last = useRef(-1);
   useFrame(({ clock }) => {
     interiorTime.value = clock.elapsedTime;
+    tickMediaScreen(clock.elapsedTime);
     const n = interiorNight.value;
     if (n === last.current) return;
     last.current = n;
