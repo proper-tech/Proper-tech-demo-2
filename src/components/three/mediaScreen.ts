@@ -7,8 +7,24 @@
 //
 // The screen shows pictures and no words, so it needs no translation. Under prefers-reduced-motion it holds
 // the first picture instead of changing every few seconds.
+//
+// The screen curves round the corner on the tower's radius (3.85 m), but the podium under it has a square
+// corner, which stood 1.35 m out through the curve and cut the screen in two from the street. The screen is
+// rebuilt here on the same two straight runs, meeting round a 0.5 m radius that clears the podium's corner,
+// with its top and bottom lips taken round with it, so it reads as one panel wrapping the corner.
 
-import { CanvasTexture, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace } from 'three';
+import {
+  BufferGeometry,
+  CanvasTexture,
+  DoubleSide,
+  Float32BufferAttribute,
+  Matrix4,
+  Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+  SRGBColorSpace,
+  Vector3,
+} from 'three';
 
 const SLIDES = ['/media/life/A.webp', '/media/life/B.webp', '/media/life/C.webp'];
 const LOGO = '/logo/sebotse-96.png';
@@ -105,12 +121,19 @@ export function dressMediaScreen(root: Object3D) {
         texture = new CanvasTexture(canvas);
         texture.colorSpace = SRGBColorSpace;
         texture.anisotropy = 4;
+        // glTF texture coordinates start at the top of a picture, and the screen's run from its street end
+        // towards the corner, which is right to left for someone facing it: so the canvas is not flipped
+        // upside down as other canvases are, and is read back to front
+        texture.flipY = false;
+        texture.repeat.set(-1, 1);
+        texture.offset.set(1, 0);
         still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         SLIDES.forEach((src, i) => load(src, (img) => { slides[i] = img; drawn = ''; draw(0, 0); }));
         load(LOGO, (img) => { logo = img; drawn = ''; draw(0, 0); });
         draw(0, 0);
       }
       if (mat.emissiveMap === texture) continue;
+      squareCorner(mesh, root);
       // switched off, a screen is near-black glass: the picture is all light (emissive), and the dark,
       // fairly smooth surface still takes a soft reflection of the sky in the day
       mat.map = null;
@@ -119,6 +142,7 @@ export function dressMediaScreen(root: Object3D) {
       mat.emissiveMap = texture;
       mat.roughness = 0.32;
       mat.metalness = 0;
+      mat.side = DoubleSide;
       mat.needsUpdate = true;
     }
   });
@@ -131,4 +155,137 @@ export function tickMediaScreen(seconds: number) {
   const index = Math.floor(seconds / cycle);
   const into = seconds - index * cycle;
   draw(index, into > HOLD ? (into - HOLD) / FADE : 0);
+}
+
+// ---- one panel round the corner ----
+
+/** Radius the screen turns the corner on, and the lips' reach behind and in front of it (metres). */
+const TURN = 0.5;
+const LIP_IN = 0.15;
+const LIP_OUT = 0.43;
+/** The lips' heights below and above the screen, as build-model.py has them (4.6 m up to the screen, 0.9 m above). */
+const LIP_BELOW = 0.72;
+const LIP_ABOVE = 0.93;
+
+/** The screen's mesh, rebuilt with a tight corner, and a lip mesh above and below it. */
+function squareCorner(mesh: Mesh, root: Object3D) {
+  const pos = mesh.geometry.getAttribute('position');
+  if (!pos) return;
+  root.updateMatrixWorld(true);
+  const world = mesh.matrixWorld;
+  const toLocal = new Matrix4().copy(world).invert();
+  const v = new Vector3();
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  const top: [number, number][] = [];
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(world);
+    y0 = Math.min(y0, v.y);
+    y1 = Math.max(y1, v.y);
+  }
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(world);
+    if (v.y > y1 - 0.01 && !top.some((q) => Math.hypot(q[0] - v.x, q[1] - v.z) < 0.01)) top.push([v.x, v.z]);
+  }
+  if (top.length < 4) return;
+  // the run's two ends are the points furthest apart; each end's nearest neighbour gives its straight run
+  let a = 0;
+  let b = 1;
+  for (let i = 0; i < top.length; i++)
+    for (let j = i + 1; j < top.length; j++)
+      if (Math.hypot(top[i][0] - top[j][0], top[i][1] - top[j][1]) > Math.hypot(top[a][0] - top[b][0], top[a][1] - top[b][1])) { a = i; b = j; }
+  // keep the run's own direction (from the end with the smaller x, as the old texture coordinates ran)
+  if (top[b][0] < top[a][0]) [a, b] = [b, a];
+  const nearest = (k: number) => {
+    let n = -1;
+    top.forEach((p, i) => { if (i !== k && (n < 0 || Math.hypot(p[0] - top[k][0], p[1] - top[k][1]) < Math.hypot(top[n][0] - top[k][0], top[n][1] - top[k][1]))) n = i; });
+    return top[n];
+  };
+  const P0 = top[a];
+  const P1 = top[b];
+  const unit = (p: [number, number], q: [number, number]): [number, number] => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  };
+  const d0 = unit(P0, nearest(a));           // along the first run, towards the corner
+  const d1 = unit(nearest(b), P1);           // along the second run, away from the corner
+  const reach = (P1[0] - P0[0]) * d0[0] + (P1[1] - P0[1]) * d0[1];
+  const corner: [number, number] = [P0[0] + d0[0] * reach, P0[1] + d0[1] * reach];
+  // the line through the corner: the first run, a quarter turn, the second run
+  const line: [number, number][] = [P0];
+  const c: [number, number] = [corner[0] - d0[0] * TURN + d1[0] * TURN, corner[1] - d0[1] * TURN + d1[1] * TURN];
+  for (let k = 0; k <= 8; k++) {
+    const t = (k / 8) * (Math.PI / 2);
+    // from pointing back along d1 (start of the turn) to pointing back along d0 (its end)
+    line.push([c[0] - d1[0] * TURN * Math.cos(t) + d0[0] * TURN * Math.sin(t), c[1] - d1[1] * TURN * Math.cos(t) + d0[1] * TURN * Math.sin(t)]);
+  }
+  line.push(P1);
+  // outward: away from the corner's inside (the turn's centre)
+  const outward = (i: number): [number, number] => {
+    const [x, z] = line[i];
+    const prev = line[Math.max(0, i - 1)];
+    const next = line[Math.min(line.length - 1, i + 1)];
+    const [tx, tz] = unit(prev, next);
+    let nx = tz;
+    let nz = -tx;
+    if (nx * (x - c[0]) + nz * (z - c[1]) < 0) { nx = -nx; nz = -nz; }
+    return [nx, nz];
+  };
+  const lengths = [0];
+  for (let i = 1; i < line.length; i++) lengths.push(lengths[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const total = lengths[lengths.length - 1];
+  const local = (x: number, y: number, z: number) => v.set(x, y, z).applyMatrix4(toLocal).toArray();
+
+  // the screen: a ribbon from y0 to y1; v runs from 0 at the top to 1 at the foot, as glTF's do
+  const sp: number[] = [];
+  const su: number[] = [];
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i];
+    const [bx, bz] = line[i + 1];
+    const ua = lengths[i] / total;
+    const ub = lengths[i + 1] / total;
+    sp.push(...local(ax, y0, az), ...local(bx, y0, bz), ...local(bx, y1, bz), ...local(ax, y0, az), ...local(bx, y1, bz), ...local(ax, y1, az));
+    su.push(ua, 1, ub, 1, ub, 0, ua, 1, ub, 0, ua, 0);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(sp, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(su, 2));
+  g.computeVertexNormals();
+  mesh.geometry = g;
+
+  // the lips: a box section round the same line, below and above the screen
+  const lipMaterial = mesh.parent?.children
+    .map((o) => (o as Mesh).material)
+    .find((m) => m && !Array.isArray(m) && m.name.startsWith('Facade White')) as MeshStandardMaterial | undefined;
+  if (!lipMaterial || !mesh.parent) return;
+  const lp: number[] = [];
+  const quad = (p: number[], q: number[], r: number[], s2: number[]) => lp.push(...p, ...q, ...r, ...p, ...r, ...s2);
+  // the lips run 0.4 m past each end of the screen, as the old ones did
+  const ext: [number, number][] = [[P0[0] - d0[0] * 0.4, P0[1] - d0[1] * 0.4], ...line, [P1[0] + d1[0] * 0.4, P1[1] + d1[1] * 0.4]];
+  const extOut = [outward(0), ...line.map((_, i) => outward(i)), outward(line.length - 1)];
+  for (const [lo, hi] of [[y0 - LIP_BELOW, y0], [y1, y1 + LIP_ABOVE]]) {
+    for (let i = 0; i < ext.length - 1; i++) {
+      const at = (k: number, off: number, y: number) => local(ext[k][0] + extOut[k][0] * off, y, ext[k][1] + extOut[k][1] * off);
+      quad(at(i, LIP_OUT, lo), at(i + 1, LIP_OUT, lo), at(i + 1, LIP_OUT, hi), at(i, LIP_OUT, hi));        // face
+      quad(at(i, -LIP_IN, hi), at(i, LIP_OUT, hi), at(i + 1, LIP_OUT, hi), at(i + 1, -LIP_IN, hi));        // top
+      quad(at(i, -LIP_IN, lo), at(i + 1, -LIP_IN, lo), at(i + 1, LIP_OUT, lo), at(i, LIP_OUT, lo));        // underside
+    }
+  }
+  const lg = new BufferGeometry();
+  lg.setAttribute('position', new Float32BufferAttribute(lp, 3));
+  lg.computeVertexNormals();
+  // the old lips' cream comes from a picture laid on with their own texture coordinates, which these
+  // new faces do not have, so the lips take that cream as a plain colour (sampled off the old lips)
+  const lipMat = lipMaterial.clone();
+  lipMat.map = null;
+  lipMat.aoMap = null;
+  lipMat.color.set('#ece5d7');
+  lipMat.side = DoubleSide;
+  const lips = new Mesh(lg, lipMat);
+  lips.name = 'Media Screen Lips';
+  lips.castShadow = lips.receiveShadow = true;
+  lips.position.copy(mesh.position);
+  lips.quaternion.copy(mesh.quaternion);
+  lips.scale.copy(mesh.scale);
+  mesh.parent.add(lips);
 }
