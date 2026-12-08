@@ -11,6 +11,8 @@ import { podiumFloors, podiumOutline, terraceOutline } from '@/data/podium';
 import { ROOF_FLOOR, TECH_HEIGHT, techBlock } from '@/data/roof';
 import type { BlockId, TowerId } from '@/data/types';
 import { bounds, offsetPolygon } from '@/lib/geometry';
+import { toSite } from '@/lib/geo';
+import { LANDMARKS } from '@/data/landmarks';
 import { Projector, type Anchor, type LabelLayer } from './Projector';
 import { SafeCanvas } from './SafeCanvas';
 import { CameraRig, HOME, type Tour } from './Tour';
@@ -21,10 +23,9 @@ import { useTraffic } from './traffic';
 import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
-import { CityTrees, dressGround, dressRoofs } from './cityDressing';
 import { dressPodium } from './podiumDressing';
 import { dressVegetation, useWind } from './vegetation';
-import { CITY_URL } from './cityModel';
+import { ClayCity } from './clayCity';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
 
 // The complex: a detailed model (public/models/complex.glb: towers, podium with the roof
@@ -343,7 +344,7 @@ function Environment({ alone = false }: { alone?: boolean }) {
     });
     registerNightGlow(scene);
     fixPeople(scene);
-    // the big lawn round the site read as a park in a field: the real city (City) stands there instead, as in the film
+    // the big lawn round the site read as a park in a field: the real city (ClayCity) stands there instead
     const under = scene.getObjectByName('Env_Grass_Underlay');
     if (under) under.visible = false;
     // the lawn east of the east street is really a building (Гэрэл төв, in city.glb): paved like the sidewalks,
@@ -389,62 +390,7 @@ function Environment({ alone = false }: { alone?: boolean }) {
 }
 // not preloaded: the street loads after the buildings are on screen (see BuildingScene)
 
-/** The real city round the site, the same as in the film: OpenStreetMap buildings with photo facades and
- *  the streets (public/models/blocks/city.glb, made by scripts/build-film.py --city-glb; map data ©
- *  OpenStreetMap contributors), on plain ground out to the horizon. Not raycast, so the eye-level tour only
- *  walks on the site model; casts no shadows, since most heights are guesses (untagged in OpenStreetMap),
- *  too rough for the sun study. */
-// ?v= changes with every rebuild of the file: browsers keep /models for up to 8 days (next.config.ts), so the
-// same address would show visitors the old city for that long
-const noRaycast = () => {};
-
-function City({ show = true }: { show?: boolean }) {
-  const { scene } = useGLTF(CITY_URL, DRACO_URL);
-  const env = useGLTF(ENV_URL, DRACO_URL).scene;
-  const gl = useThree((s) => s.gl);
-  useMemo(() => {
-    // the streets come with plain stand-ins named after the street model's materials ("City Sidewalk" for
-    // "Env Sidewalk"): they get the model's own, so the asphalt, sidewalks and paint match it exactly
-    const own = new Map<string, Material>();
-    env.traverse((o) => {
-      const m = (o as Mesh).material;
-      if (m && !Array.isArray(m)) own.set(m.name, m);
-    });
-    scene.traverse((o) => {
-      const mesh = o as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.receiveShadow = true;
-      mesh.raycast = noRaycast;
-      const m = mesh.material as MeshStandardMaterial;
-      const match = m.name.startsWith('City ') && own.get(m.name.replace('City ', 'Env '));
-      if (match) mesh.material = match;
-      else if (m.name === 'Film Roof' && !m.userData.dressed) {
-        m.userData.dressed = true;
-        dressRoofs(m);
-      } else if (m.map) m.map.anisotropy = gl.capabilities.getMaxAnisotropy(); // walls seen edge-on stay sharp
-    });
-  }, [scene, env, gl]);
-  // trees go only where neither the city nor the site's own street model has anything (cityDressing)
-  const blockers = useMemo(() => [scene, env], [scene, env]);
-  // the film's ground colour, in patches of earth and grass (cityDressing)
-  const ground = useMemo(() => {
-    const m = new MeshStandardMaterial({ color: '#6B6A65', roughness: 1 });
-    dressGround(m);
-    return m;
-  }, []);
-  return (
-    <>
-      {/* hidden, not unmounted, when only the complex is wanted: back at once on the next press */}
-      <primitive object={scene} visible={show} />
-      {/* below the streets (+0.02) and the site model (0) */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.15} receiveShadow raycast={noRaycast} material={ground}>
-        <planeGeometry args={[3000, 3000]} />
-      </mesh>
-      {show && <CityTrees blockers={blockers} />}
-    </>
-  );
-}
-// not preloaded: loads with the street, after the buildings are on screen (see BuildingScene)
+// the city round the site: a clay massing model on the real map (clayCity.tsx), loaded after the buildings
 
 /** The drone's 360° photo from block B, floor 5 (its 23 November stitch, scaled to 1024 px: reflections
  *  are blurred anyway). Its middle is true north; three puts an equirectangular map's middle at the plan's
@@ -1160,8 +1106,16 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
       }),
       { id: 'tower:A', position: [(a.u0 + a.u1) / 2, PODIUM_HEIGHT + 9, -(a.v0 + a.v1) / 2] },
       { id: 'tower:D', position: [du, D_PARAPET + 6, -dv] },
+      // with the city shown: the landmarks round the site, high over their spot, and the streets' names
+      // just above the street (data/landmarks.ts)
+      ...(surroundings
+        ? LANDMARKS.map((l): Anchor => {
+            const [u, v] = toSite(...l.at);
+            return { id: `place:${l.id}`, position: [u, l.kind === 'place' ? 45 : 3, -v] };
+          })
+        : []),
     ];
-  }, []);
+  }, [surroundings]);
 
   const [buildingsIn, setBuildingsIn] = useState(false);
   // the street starts one render after the loading bar has gone (see <Progress> below)
@@ -1197,7 +1151,7 @@ export default function BuildingScene({ floors, hovered, onHover, onOpen, autoRo
           <Reflections intensity={0.6 * (1 - 0.75 * nightFactor(sun.elevation))} />
           <Environment alone={!surroundings} />
           {/* the city round the site, unless only the complex is wanted (in the street view too) */}
-          <City show={surroundings} />
+          <ClayCity show={surroundings} />
         </Suspense>
       )}
       {/* the loading bar only listens until the buildings are in: the street, loading after,

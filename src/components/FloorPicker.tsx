@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { floors, towers, type FloorSummary } from '@/data/building';
 import { blockDFloors, blockDLabel } from '@/data/blockD';
+import { LANDMARKS } from '@/data/landmarks';
 import { layouts } from '@/data/layouts';
 import { floorName, podiumFloors } from '@/data/podium';
 import { ROOF_FLOOR } from '@/data/roof';
@@ -417,6 +418,20 @@ export function FloorPicker({ children }: { children: ReactNode }) {
               {fmt(t.home.towerN, { t: id })}
             </div>
           ))}
+          {/* with the city shown: the landmarks and streets round the site (data/landmarks.ts) */}
+          {surroundings &&
+            LANDMARKS.map((l) =>
+              l.kind === 'place' ? (
+                <div key={l.id} className="place-tag" data-anchor={`place:${l.id}`}>
+                  <strong>{t.home.places[l.id]}</strong>
+                  {l.km && <span>{fmt(l.byRoad ? t.home.byRoad : t.home.away, { km: l.km })}</span>}
+                </div>
+              ) : (
+                <div key={l.id} className="street-tag" data-anchor={`place:${l.id}`}>
+                  {t.home.places[l.id]}
+                </div>
+              ),
+            )}
           {/* the pointed floor, pinned to it in the 3D view */}
           {hovered && hovered.floor > 0 && !zoom && (
             <div className={`floor-hover-tag${current ? ' is-open' : ''}`} data-anchor="hover">

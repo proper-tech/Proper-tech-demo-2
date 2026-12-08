@@ -4,9 +4,9 @@ import type { Pt } from '@/lib/geometry';
 // between the two towers) on the map. Same fit as scripts/fetch-osm.py, which brings OpenStreetMap
 // into the site frame: UTM zone 48N round PIN, turned by TURN degrees and shifted by SHIFT.
 
-const PIN: [number, number] = [47.928253, 106.913053];
+const PIN: [number, number] = [47.928058, 106.910008];
 const TURN = 10.31;
-const SHIFT: Pt = [3.25, -1.0];
+const SHIFT: Pt = [-0.8, 5.0];
 
 /** WGS84 -> UTM zone 48N metres (Krueger series, mm accuracy), as in fetch-osm.py. */
 function utm48(lat: number, lon: number): [number, number] {

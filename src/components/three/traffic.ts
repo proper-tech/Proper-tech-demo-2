@@ -6,18 +6,16 @@ import { Vector3, type Object3D } from 'three';
  *  catch each other up. */
 const SPEED = 12.5;
 /** How far the main road runs on either side of the site before the cars start again from the
- *  other end, out of sight among the buildings. The road is nearly straight that far
- *  (scripts/osm-surroundings.json). */
-const REACH = 450;
-/** The real secondary street two blocks east of the east street, from the main road south (scene x, z; from
- *  scripts/osm-surroundings.json, map data © OpenStreetMap contributors), 11 m wide. */
-const SOUTH_STREET: P[] = [[102, -38], [102, -25], [97, 100], [97, 106], [95, 155], [95, 160], [92, 251], [92, 270]];
-/** The 7 m street the east street turns into at its south end, east to the secondary street (EXTRA_ROADS in
- *  scripts/build-film.py, which also carries the east street on to it). */
-const SIDE_STREET: P[] = [[30.0, 107.0], [44.6, 108.7], [81.4, 106.9], [96.8, 105.8]];
+ *  other end, out of sight among the buildings. The road is nearly straight that far; further west it bends
+ *  south to a roundabout (scripts/osm-surroundings.json). */
+const REACH = 300;
+/** The real street the east street runs on into past the street model, south and then south-east (scene x, z;
+ *  from scripts/osm-surroundings.json, map data © OpenStreetMap contributors), 9 m wide. */
+const SOUTH_STREET: P[] = [
+  [32, 139], [32, 155], [31, 175], [32, 183], [29, 238], [61, 273], [93, 306], [122, 336], [134, 348],
+];
 /** Lanes: a quarter of the street's width right of its middle (right-hand traffic). */
-const SOUTH_LANE = 11 / 4;
-const SIDE_LANE = 7 / 4;
+const SOUTH_LANE = 9 / 4;
 /** Each moving car drives with copies of itself (sharing its mesh), spread evenly along its route: the routes
  *  run far past the site, so on their own the cars would seldom be in view. Each copy is another car to draw
  *  (about 31k triangles). */
@@ -130,10 +128,10 @@ function place(car: Object3D, { pts, at, length }: Route, s: number) {
  * Main-road cars (Env_MainTraffic_*) go straight on along their lane, both ways, for REACH metres each side
  * of the site, then start again from the far end. The east-street cars (Env_Traffic_*), with the main road's
  * eastbound kerb lane (KERB), drive through the east street both ways:
- *  - south: east along the kerb lane, right down the east street to the street behind it (SIDE_STREET), left
- *    to the secondary street (SOUTH_STREET), right and away south;
- *  - north: up the secondary street from the far south, left along the street behind, right up the east
- *    street, right onto the main road and away east.
+ *  - south: east along the kerb lane, right down the east street and on down the street it runs into
+ *    (SOUTH_STREET), away south-east;
+ *  - north: up that street from the far south-east, on up the east street, right onto the main road and away
+ *    east.
  * Each starts again from its far end, out of sight. The parked cars (Env_Car_*) stay parked.
  */
 /** `reach`: with the city hidden (the complex alone), cars further than this from the site's centre are
@@ -179,9 +177,12 @@ export function useTraffic(root: Object3D, reach: number | null = null) {
       const kerbLane = [atX(kerb, kerb.p[0] - REACH), atX(kerb, kerb.p[0] + REACH)];
       const ways: [string[], P[] | null][] = [
         [['Env_MainTraffic_01', 'Env_Traffic_01', 'Env_Traffic_02'],
-          chain([kerbLane, [atZ(south, -60), atZ(south, 130)], rightLane(SIDE_STREET, SIDE_LANE), rightLane(SOUTH_STREET, SOUTH_LANE)])],
+          chain([kerbLane, [atZ(south, -60), atZ(south, 130), ...rightLane(SOUTH_STREET, SOUTH_LANE).slice(1)]])],
         [['Env_MainTraffic_04', 'Env_Traffic_03', 'Env_Traffic_04'],
-          chain([rightLane(back(SOUTH_STREET), SOUTH_LANE), rightLane(back(SIDE_STREET), SIDE_LANE), [atZ(north, 130), atZ(north, -60)], kerbLane])],
+          chain([
+            [...rightLane(back(SOUTH_STREET), SOUTH_LANE).slice(0, -1), atZ(north, 130), atZ(north, -60)],
+            kerbLane,
+          ])],
       ];
       for (const [names, way] of ways) {
         if (!way) continue; // the lanes no longer meet (a street changed): those cars stay where they stand

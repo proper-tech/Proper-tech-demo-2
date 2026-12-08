@@ -1,5 +1,5 @@
 """Fetches the real city round the site from OpenStreetMap for the home-page film (scripts/build-film.py --osm):
-building footprints with heights and the streets, within 800 m, in the site plan's own frame (metres, x along
+building footprints with heights and the streets, within 1 km, in the site plan's own frame (metres, x along
 the building's short side, y along its long side, 0,0 between the two towers).
 
   python3 scripts/fetch-osm.py scripts/osm-surroundings.json [SERVER]
@@ -13,13 +13,15 @@ Standard library only; one query to the public Overpass API.
 import json, math, sys, urllib.parse, urllib.request
 
 OUT = sys.argv[1]
-# the middle between the towers, pinned on Google Maps (the site drawing's own coordinates are on a local grid
-# that doesn't match UTM, so the pin is the link to the real map)
-PIN = (47.928253, 106.913053)
+# the middle between the towers, pinned on Google Maps by the client (7 December 2026; the site drawing's own
+# coordinates are on a local grid that doesn't match UTM, so the pin is the link to the real map). The pin used
+# before, 47.928253, 106.913053, was 224 m too far east: the map's streets lined up there too, a block over in a
+# city of parallel streets, but with the old plot's neighbours standing on the street model's pavements.
+PIN = (47.928058, 106.910008)
 # OSM in the site frame: turned and shifted so its street centrelines run down the middle of the street model's
-# roads (fitted against public/models/blocks/environment.glb; the drawing's own 10.71 deg is 0.4 deg off)
-TURN, SHIFT = 10.31, (3.25, -1.0)
-RADIUS = 800
+# roads (fitted against public/models/blocks/environment.glb: 93% of its asphalt under a mapped street)
+TURN, SHIFT = 10.31, (-0.8, 5.0)
+RADIUS = 1000
 SERVER = sys.argv[2] if len(sys.argv) > 2 else "https://overpass-api.de/api/interpreter"
 # street widths by type (m); footpaths, steps, tracks and anything unbuilt are left out
 WIDTH = {"motorway": 14, "trunk": 14, "primary": 12, "secondary": 11, "tertiary": 9, "unclassified": 7,

@@ -560,6 +560,53 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   color: var(--paper);
 }
 
+/* landmarks round the site (FloorPicker, with the surroundings shown): a dark tag with a pin under it */
+.place-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.5rem;
+  background: rgb(23 26 31 / 0.88);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.place-tag strong {
+  font-weight: 600;
+}
+
+.place-tag span {
+  font-size: 0.6875rem;
+  opacity: 0.75;
+}
+
+.place-tag::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 5px solid transparent;
+  border-top-color: rgb(23 26 31 / 0.88);
+  transform: translateX(-50%);
+}
+
+/* street names: plain small capitals on the clay, no box */
+.street-tag {
+  color: rgb(40 42 46 / 0.8);
+  font-family: var(--display);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 3px rgb(255 255 255 / 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .lift > .segmented {
   display: flex;
   margin-bottom: 0.6rem;
