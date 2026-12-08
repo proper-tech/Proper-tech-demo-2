@@ -24,6 +24,7 @@ import { interiorFocus, interiorGlass, nightFactor } from './interiorGlass';
 import { NightDriver, StreetLights, registerFacadeWash, registerNightGlow } from './nightLights';
 import { removeStrayKerbs } from './strayKerbs';
 import { dressPodium } from './podiumDressing';
+import { dressMediaScreen } from './mediaScreen';
 import { dressVegetation, useWind } from './vegetation';
 import { ClayCity } from './clayCity';
 import { ARRIVE_KEY, FLOOR_FOV, FLOOR_VIEW, fitScale, handoff, liftsOut } from '@/lib/arrive';
@@ -200,6 +201,8 @@ function Model() {
         if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name.startsWith('TB Glass')) mesh.material = homeGlass;
       });
     }
+    // the street corner's media screen shows the project's renders in place of its baked gradient (mediaScreen.ts)
+    dressMediaScreen(scene);
     registerNightGlow(scene);
     registerFacadeWash(scene);
     fixPeople(scene);
