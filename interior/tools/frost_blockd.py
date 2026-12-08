@@ -151,7 +151,16 @@ def glass(old, new, sphere):
 # Patches laid over a view after it is frosted, at (x, y) of the 4096 x 2048 picture: the two small windows behind the
 # car lift in the lifts view, frosted by Magnific's retouch (classic, precise, 10 credits; 2026-11-30) and tidied by
 # hand, since neither the render's mask nor the fit can find them behind the lift.
-PATCHES = {(1, 'lifts'): ('interior/patches/d1_lifts.png', (128, 750))}
+PATCHES = {
+    (1, 'lifts'): [('interior/patches/d1_lifts.png', (128, 750))],
+    # The waiting room emptied with Magnific (2026-12-07, the owner's request): the sofa, the round table and the
+    # armchair taken out (a top-down view, its floor smoothed after), the steps by the lockers ending behind the open
+    # door instead of across it, and then the locker room's two wooden benches taken out too. The workshop's view
+    # through the door into it is emptied to match. Made in perspective views laid back into the panorama; RGBA,
+    # opaque only where it changed.
+    (1, 'waiting'): [('interior/patches/d1_waiting_room.png', (0, 1202))],
+    (1, 'workshop'): [('interior/patches/d1_workshop_door.png', (2093, 1148))],
+}
 
 HIDDEN = {
     (1, 'workshop'): [(680, 960, 880, 1060)],
@@ -312,9 +321,9 @@ for floor in FLOORS:
             b = glass(old, new, sphere).astype(np.float32)
             how = 'fit'
         im = frost(new, b, crisp=how == 'picture')
-        if (floor, stop) in PATCHES:
-            patch, at = PATCHES[(floor, stop)]
-            im.paste(Image.open(patch).convert('RGB'), at)
+        for patch, at in PATCHES.get((floor, stop), []):
+            patch = Image.open(patch)
+            im.paste(patch.convert('RGB'), at, patch.getchannel('A') if patch.mode == 'RGBA' else None)
         if old is not None and old.shape == new.shape:
             im, kept = signs(im, old, b)
             if kept:

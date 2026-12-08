@@ -137,6 +137,12 @@ The hall, escalators and supermarket of the podium's ground floor, for the 360°
   pictures without the view), `hd_a1.py` block A's floor 1. The sphere was taken beside block B at about
   4th-floor height, the lowest there is: the podium's halls see the same streets from lower down. A drone sphere
   at each podium floor's height (about 2, 6 and 10 m, beside block A) would be the true view.
+- **Mended pictures.** Some faults of the repainted pictures are mended with Magnific in perspective views of the
+  panorama, laid back into it as RGBA patches in `interior/patches/` (opaque only where they changed), which the
+  publishing scripts paste over the picture: block A floors 2 and 3, low-poly ivy along the sills and up the mullions
+  (`podium_outside.py`); block D floor 1, the waiting room emptied of its sofa, round table and armchair
+  (and the workshop's view into it) with the steps by the lockers ending behind the open door, and the lifts
+  view's two small windows (`frost_blockd.py`).
 - **3D floor view.** `blender -b interior/A2.blend -P interior/tools/export_podium_web.py -- 2` (A3, 3) writes
   `public/models/interior/A<n>.glb`: the hall cut open, with its columns, glazing and escalators
   (`INTERIORS` in `src/components/three/PodiumScene.tsx`).

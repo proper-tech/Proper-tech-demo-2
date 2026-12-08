@@ -16,7 +16,7 @@ const tour = (base: string, top: [number, number, number, number], stops: PanoSt
   base,
   version,
   // The panoramas were repainted as photographs on 2026-11-29 (interior/README.md); see `rev` in blockDTour.ts.
-  rev: '3',
+  rev: '11',
   eye: 1.55,
   top: { src: `${base}/top.webp${version ? `?v=${version}` : ''}`, rect: top },
   stops,
