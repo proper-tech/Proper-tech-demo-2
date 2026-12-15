@@ -3109,7 +3109,8 @@ html[data-scrolled] .site-header.is-over .brand-logo {
 }
 
 /* the hero: the film fills the first screen, the name in its clean lower left (the film keeps the towers to
-   the centre and right), and the film's note and pause button in the lower right */
+   the centre and right) above the sales office, and in the lower right the introduction film's button, the
+   film's note and its pause button */
 .story {
   position: relative;
   height: 100svh;
@@ -3162,8 +3163,50 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   align-content: end;
   justify-items: start;
   gap: 1rem;
-  padding: 6rem clamp(1rem, 6vw, 6rem) clamp(2.5rem, 9vh, 5.5rem);
+  /* room at the bottom for the sales office's line (.story-contact) */
+  padding: 6rem clamp(1rem, 6vw, 6rem) clamp(6rem, 16vh, 9rem);
   text-shadow: 0 2px 22px rgb(0 0 0 / 0.35);
+}
+
+/* lower left: the sales office, its number and the way to the call-back form, on one line under a thin rule */
+.story-contact {
+  position: absolute;
+  left: clamp(1rem, 6vw, 6rem);
+  bottom: clamp(1.5rem, 5vh, 3rem);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgb(247 239 227 / 0.28);
+  font-size: 0.875rem;
+  color: rgb(247 239 227 / 0.9);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.4);
+}
+
+.story-contact-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(247 239 227 / 0.66);
+}
+
+.story-contact a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.story-contact a.story-contact-link {
+  color: #f0cf8a;
+  border-bottom: 1px solid rgb(240 207 138 / 0.5);
+}
+
+.story-contact a:hover,
+.story-contact a.story-contact-link:hover {
+  color: #fff;
 }
 
 .story-intro .actions {
@@ -3274,6 +3317,92 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   transition: border-color 200ms;
 }
 
+/* "Watch the introduction" (FilmDialog.tsx): a gold pill with a play mark, the hero's one call to look */
+.story-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 1.15rem 0 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f0cf8a;
+  color: #101d33;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 200ms;
+}
+
+.story-watch:hover {
+  background: #f7e0ae;
+}
+
+.story-watch:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.story-watch-icon {
+  width: 0;
+  height: 0;
+  border-block: 6px solid transparent;
+  border-left: 10px solid currentColor;
+}
+
+/* the introduction film on its own (FilmDialog.tsx): full screen over a near-black page, the film whole in it,
+   a round cross in the upper right */
+.film-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.film-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.film-dialog::backdrop {
+  background: rgb(6 10 18 / 0.94);
+}
+
+.film-dialog video {
+  display: block;
+  width: min(100vw, 177.78dvh);
+  max-height: 100dvh;
+  background: #000;
+}
+
+.film-dialog-close {
+  position: fixed;
+  top: clamp(0.75rem, 2.5vw, 1.5rem);
+  right: clamp(0.75rem, 2.5vw, 1.5rem);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: 50%;
+  background: rgb(16 29 51 / 0.85);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.film-dialog-close:hover {
+  border-color: #fff;
+}
+
+
 .story-toggle:hover {
   border-color: #fff;
 }
@@ -3294,11 +3423,15 @@ html[data-scrolled] .site-header.is-over .brand-logo {
   border-right-width: 0;
 }
 
-/* phones: the name takes the bottom, the controls go up under the header */
+/* phones: the name and the sales office take the bottom, the controls go up under the header */
 @media (max-width: 40rem) {
   .story-controls {
     top: calc(var(--header) + 0.75rem);
     bottom: auto;
+  }
+
+  .story-contact {
+    right: clamp(1rem, 6vw, 6rem);
   }
 }
 

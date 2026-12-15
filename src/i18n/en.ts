@@ -20,6 +20,9 @@ const en = {
     pause: 'Pause the film',
     play: 'Play the film',
     visual: 'Visualisation',
+    watch: 'Watch the introduction',
+    close: 'Close the introduction',
+    contact: 'Ask for a call back',
   },
   explore: {
     heading: 'Step inside',

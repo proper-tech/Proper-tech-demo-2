@@ -22,6 +22,9 @@ const zh: Dict = {
     pause: '暂停视频',
     play: '播放视频',
     visual: '效果示意',
+    watch: '观看项目介绍视频',
+    close: '关闭介绍视频',
+    contact: '预约回电',
   },
   explore: {
     heading: '走进去看看',

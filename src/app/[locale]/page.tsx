@@ -1,6 +1,7 @@
 import type React from 'react';
 import Link from 'next/link';
 import { CallbackForm } from '@/components/CallbackForm';
+import { FilmDialog } from '@/components/FilmDialog';
 import { FloorPicker } from '@/components/FloorPicker';
 import { HoverClip } from '@/components/HoverClip';
 import { Motion } from '@/components/Motion';
@@ -48,6 +49,9 @@ const HERO_FILM_MAP = '7.4 26.27';
  *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
  *  further apart than that cut is wide. Motion.tsx loads it again if the phone is turned. */
 const PORTRAIT = '(max-aspect-ratio: 2/3)';
+/** The introduction film (98 s, English, with sound), opened on its own from the hero's lower right (FilmDialog.tsx).
+ *  Re-encoded for the web from the 117 MB master (x264 crf 23, at most 4.5 Mb/s, AAC 128 kb/s): 35 MB. */
+const INTRO_FILM = '/media/sebotse-intro-en.mp4';
 const portraitCut = (src: string) => src.replace(/\.mp4$/, '-portrait.mp4');
 /** The window views' band in "Step inside": the drone's photograph out of the top floor's north-east apartment
  *  (B1606) and the image model's three other seasons of it (public/views/window/NE/floor-16), crossfading. */
@@ -111,7 +115,18 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </div>
 
+        {/* lower left: the sales office, its number when there is one, and the way to the call-back form */}
+        <div className="story-contact">
+          <span className="story-contact-label">{t.callback.kicker}</span>
+          {SALES_PHONE && <a href={`tel:${SALES_PHONE.replace(/\s/g, '')}`}>{SALES_PHONE}</a>}
+          <a className="story-contact-link" href="#contact">
+            {t.hero.contact}
+          </a>
+        </div>
+
+        {/* lower right: the introduction film, opened on its own, then the hero film's note and pause button */}
         <div className="story-controls">
+          <FilmDialog src={INTRO_FILM} poster={INTRO_FILM.replace(/\.mp4$/, '.jpg')} watch={t.hero.watch} close={t.hero.close} />
           <span>{t.hero.visual}</span>
           <button type="button" className="story-toggle" data-pause={t.hero.pause} data-play={t.hero.play} aria-label={t.hero.pause} hidden>
             <span aria-hidden="true" />
