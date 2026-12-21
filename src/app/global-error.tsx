@@ -5,6 +5,7 @@ import { getDict, htmlLang, locales } from '@/i18n/config';
 // The last resort: the language layout itself failed, so this replaces the whole document. The site's styles may
 // not have loaded with it, so it carries its own few, and it can't know the language, so it speaks all three.
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+  
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeContent: 'center', gap: '1.5rem', padding: '2rem', fontFamily: 'system-ui, sans-serif', color: '#14233b', background: '#ffffff', textAlign: 'center' }}>
