@@ -1,6 +1,6 @@
 const en = {
   site: {
-    name: 'Sebotse',
+    name: 'TusgalXp',
     description: 'Choose a floor, open its plan and walk through every apartment in 3D.',
     footer: 'The building, floor plans and room areas follow the architect\'s schematic design (Uran Project, 2026).',
     sales: 'Sales office: {phone}',
@@ -61,7 +61,7 @@ const en = {
     phone: 'Phone number',
     apt: 'Apartment (optional)',
     aptPlaceholder: 'e.g. B502',
-    consent: 'I agree to my details being used to contact me about Sebotse.',
+    consent: 'I agree to my details being used to contact me about TusgalXp.',
     submit: 'Request a call',
     sending: 'Sending…',
     errName: 'Please enter your name.',
@@ -72,7 +72,7 @@ const en = {
   },
   info: {
     title: 'Project information',
-    description: 'Sebotse block by block: four blocks, 155 apartments, the parking, the playground and the planting, from the architect\'s design.',
+    description: 'TusgalXp block by block: four blocks, 155 apartments, the parking, the playground and the planting, from the architect\'s design.',
     kicker: 'Project information',
     lead: 'A reinforced-concrete complex of two 16-storey apartment towers on a podium of shops and services, with a block of car services and heated parking, and a car park underneath.',
     blocksHeading: 'Four blocks on one site',
@@ -264,7 +264,7 @@ const en = {
   home: {
     details: 'Building details',
     detailsClose: 'Hide details',
-    siteOnly: 'Sebotse only',
+    siteOnly: 'TusgalXp only',
     withCity: 'With surroundings',
     byRoad: '{km} km by road',
     away: '{km} km away',
@@ -284,7 +284,7 @@ const en = {
       bagaToiruu: 'Baga Toiruu',
       ikhSurguuli: 'Ikh Surguuli Street',
     },
-    projectFull: 'Sebotse service and residential complex',
+    projectFull: 'TusgalXp service and residential complex',
     address: 'Ulaanbaatar, Chingeltei district, 6th khoroo',
     sheetProject: 'Project',
     sheetAddress: 'Address',

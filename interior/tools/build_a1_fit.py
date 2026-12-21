@@ -262,7 +262,7 @@ def text(body, loc, size, m, rot=(math.pi / 2, 0, 0), name='Sign', extrude=0.01)
     o = bpy.data.objects.new(name, cu); o.location = loc; o.rotation_euler = rot; FIT.objects.link(o); o.data.materials.append(m); return o
 # supermarket name on the fascia over the open front (seen from the hall, facing north)
 box('Brand_Panel', -10.6, 3.22, 3.25, -2.6, 3.26, 3.95, M['signred'], c=FIT)
-text('СЭБОЦЭ МАРКЕТ', (-6.6, 3.27, 3.42), 0.42, M['signwhite'], rot=(math.pi / 2, 0, math.pi), name='Brand_Text')
+text('TusgalXp МАРКЕТ', (-6.6, 3.27, 3.42), 0.42, M['signwhite'], rot=(math.pi / 2, 0, math.pi), name='Brand_Text')
 # hanging aisle signs over the gondola rows
 CATS = ['Хүнсний бүтээгдэхүүн', 'Ундаа', 'Сүү, сүүн бүтээгдэхүүн', 'Гэр ахуй', 'Талх, нарийн боов', 'Гоо сайхан', 'Хүүхдийн бараа', 'Амттан', 'Будаа, гурил', 'Цай, кофе', 'Консерв', 'Ариун цэвэр', 'Хөлдөөсөн']
 for gi, it in enumerate([i for i in F['furniture'] if i['type'] == 'gondola']):

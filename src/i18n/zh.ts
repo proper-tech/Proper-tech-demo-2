@@ -2,7 +2,7 @@ import type { Dict } from './en';
 
 const zh: Dict = {
   site: {
-    name: 'Sebotse',
+    name: 'TusgalXp',
     description: '选择楼层,查看平面图,以 3D 方式走进每一套公寓。',
     footer: '建筑、楼层平面和房间面积依据建筑师的方案设计(Uran Project,2026 年)。',
     sales: '售楼处:{phone}',
@@ -63,7 +63,7 @@ const zh: Dict = {
     phone: '电话号码',
     apt: '房号（选填）',
     aptPlaceholder: '例如 B502',
-    consent: '我同意使用我的信息，以便就 Sebotse 与我联系。',
+    consent: '我同意使用我的信息，以便就 TusgalXp 与我联系。',
     submit: '申请回电',
     sending: '发送中…',
     errName: '请填写您的姓名。',
@@ -74,7 +74,7 @@ const zh: Dict = {
   },
   info: {
     title: '项目信息',
-    description: 'Sebotse 各栋概况：4 栋楼、155 套住宅、停车、屋顶游乐场和绿化，资料来自建筑设计方案。',
+    description: 'TusgalXp 各栋概况：4 栋楼、155 套住宅、停车、屋顶游乐场和绿化，资料来自建筑设计方案。',
     kicker: '项目信息',
     lead: '钢筋混凝土框架综合体：三层商业服务裙楼上的两栋 16 层住宅塔楼，一栋汽车服务和供暖停车楼，以及地下停车场。',
     blocksHeading: '一块用地，四栋楼',
@@ -279,7 +279,7 @@ const zh: Dict = {
       bagaToiruu: 'Baga Toiruu 小环路',
       ikhSurguuli: 'Ikh Surguuli 街',
     },
-    projectFull: 'Sebotse 商业与住宅综合体',
+    projectFull: 'TusgalXp 商业与住宅综合体',
     address: '乌兰巴托市青格尔泰区第6分区',
     sheetProject: '项目',
     sheetAddress: '地址',

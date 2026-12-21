@@ -17,7 +17,7 @@ export const siteUrl = new URL(
     (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
 );
 
-const SHARE_IMAGE = { url: '/og/sebotse.jpg', width: 1200, height: 630, alt: 'Sebotse', type: 'image/jpeg' };
+const SHARE_IMAGE = { url: '/og/sebotse.jpg', width: 1200, height: 630, alt: 'TusgalXp', type: 'image/jpeg' };
 
 const ogLocale: Record<Locale, string> = { en: 'en_US', mn: 'mn_MN', zh: 'zh_CN' };
 

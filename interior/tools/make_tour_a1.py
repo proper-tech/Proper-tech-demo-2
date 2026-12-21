@@ -87,7 +87,7 @@ sub("openInteriorTour(null, 'D', 'living');", "openInteriorTour(null, 'D', 'atri
 sub("tourElement('panoTitle').textContent = 'D айл · 85.1 м²';", "tourElement('panoTitle').textContent = 'A блок · 1-р давхар';")
 resub(r"tourElement\('tourContext'\)\.textContent = selection\s*\?.*?: '3 өрөө · 2 унтлагын өрөө';", "tourElement('tourContext').textContent = 'Худалдааны төв · супермаркет';")
 # ---- visible text
-resub(r'<title>.*?</title>', '<title>СЭБОЦЭ · A блок, 1-р давхрын 360° тур</title>')
+resub(r'<title>.*?</title>', '<title>TusgalXp · A блок, 1-р давхрын 360° тур</title>')
 sub('aria-label="D айлын 360 градусын тур"', 'aria-label="A блокийн 1-р давхрын 360 градусын тур"')
 sub('<h1 id="panoTitle">D айл · 85.1 м²</h1>', '<h1 id="panoTitle">A блок · 1-р давхар</h1>')
 sub('<p id="tourContext">3 өрөө · 2 унтлагын өрөө</p>', '<p id="tourContext">Худалдааны төв · супермаркет</p>')

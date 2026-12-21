@@ -7,7 +7,7 @@ import { getDict, htmlLang, localeNames, locales } from '@/i18n/config';
 // An address that matches no page at all, usually one without a language (/foo, /floors/B/12). The root layout
 // lives under [locale], so there is no layout to render this in and no way to know the visitor's language: the
 // message is given in all three, each with a link to that language's home page.
-export const metadata: Metadata = { title: '404 | Sebotse', robots: { index: false } };
+export const metadata: Metadata = { title: '404 | TusgalXp', robots: { index: false } };
 
 export default function GlobalNotFound() {
   return (

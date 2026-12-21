@@ -42,7 +42,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           {src && <img src={src} style={{ maxWidth: 580, maxHeight: 560, objectFit: 'contain' }} />}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, padding: '64px 60px' }}>
-          <div style={{ display: 'flex', fontSize: 26, letterSpacing: 8, color: '#f2b632' }}>SEBOTSE</div>
+          <div style={{ display: 'flex', fontSize: 26, letterSpacing: 8, color: '#f2b632' }}>TUSGALXP</div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ fontSize: 132, lineHeight: 1, letterSpacing: -4 }}>{unit?.id ?? ''}</div>
             {layout && <div style={{ marginTop: 18, fontSize: 64, color: '#f2b632' }}>{`${m(layoutArea(layout))} m²`}</div>}

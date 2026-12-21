@@ -8,7 +8,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeContent: 'center', gap: '1.5rem', padding: '2rem', fontFamily: 'system-ui, sans-serif', color: '#14233b', background: '#ffffff', textAlign: 'center' }}>
-        <title>Sebotse</title>
+        <title>TusgalXp</title>
         {locales.map((l) => {
           const t = getDict(l);
           return (

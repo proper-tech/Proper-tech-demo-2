@@ -54,7 +54,7 @@
     "Худалдааны төв · супермаркет": { "en": "Shopping centre · supermarket", "zh": "购物中心 · 超市" },
     "A блок · 1-р давхар": { "en": "Block A · floor 1", "zh": "A 座 · 1 层" },
     "A блокийн 1-р давхрын 360 градусын тур": { "en": "360° tour of Block A, floor 1", "zh": "A 座 1 层 360° 全景导览" },
-    "СЭБОЦЭ · A блок, 1-р давхрын 360° тур": { "en": "Sebotse · 360° tour of Block A, floor 1", "zh": "Sebotse · A 座 1 层 360° 全景导览" },
+    "TusgalXp · A блок, 1-р давхрын 360° тур": { "en": "TusgalXp · 360° tour of Block A, floor 1", "zh": "TusgalXp · A 座 1 层 360° 全景导览" },
 
     "Interior colors": { "mn": "Интерьерийн өнгө", "zh": "室内配色" },
     "Interior options": { "mn": "Интерьерийн сонголт", "zh": "室内选项" },
@@ -93,7 +93,7 @@
     { "re": "^Цонхоор: ([A-Z]) блок, (\\d+)-р давхраас авсан бодит зураг$", "en": "Through the windows: a real photograph from Block $1, floor $2", "zh": "窗外：$1 座 $2 层实拍照片" },
     { "re": "^Цонхоор: ([A-Z]) блок, (\\d+)-р давхрын харагдах байдлын дүрслэл$", "en": "Through the windows: a picture of the view from Block $1, floor $2", "zh": "窗外：$1 座 $2 层景观效果图" },
     { "re": "^([A-F]) айлын 360 градусын тур$", "en": "360° tour of plan $1", "zh": "$1 户型 360° 全景导览" },
-    { "re": "^СЭБОЦЭ · ([A-F]) айлын 360° тур$", "en": "Sebotse · 360° tour of plan $1", "zh": "Sebotse · $1 户型 360° 全景导览" },
+    { "re": "^TusgalXp · ([A-F]) айлын 360° тур$", "en": "TusgalXp · 360° tour of plan $1", "zh": "TusgalXp · $1 户型 360° 全景导览" },
     { "re": "^([A-F]) · Top view$", "mn": "$1 · Дээрээс харах", "zh": "$1 · 俯视图" },
     { "re": "^Furnished top view of apartment ([A-F])$", "mn": "$1 айлын тавилгатай байрыг дээрээс харах", "zh": "$1 户型带家具俯视图" }
   ]
