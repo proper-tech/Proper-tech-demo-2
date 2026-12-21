@@ -1,7 +1,6 @@
 import type React from 'react';
 import Link from 'next/link';
 import { CallbackForm } from '@/components/CallbackForm';
-import { FilmDialog } from '@/components/FilmDialog';
 import { FloorPicker } from '@/components/FloorPicker';
 import { HoverClip } from '@/components/HoverClip';
 import { Motion } from '@/components/Motion';
@@ -16,43 +15,12 @@ import { layoutArea, m, maxCeiling } from '@/lib/geometry';
 
 // The home page, scrolling freely: a full-screen film of the complex behind the name, then the floor picker,
 // four ways to explore as photo cards, the apartment types in a sideways row, the site plan on an amber band and
-// a contact close. Motion.tsx (mounted last) starts the film, fades things in and counts the figures.
+// a contact close. Motion.tsx (mounted last) fades things in and counts the figures.
 
-/** The hero film: 43.8 s, looping. Four shots of the complex at sunset, cut from Kling 2.5 clips (Magnific) animated
- *  from frames of it (a drone push towards the towers, a rise between them past the glass corners, a slide along an
- *  apartment's oak dining table, the roof garden with people). Then the camera climbs until the city becomes the
- *  location film's map (location-film/), warmed to the sunset light and sped up: Ulaanbaatar's outline and the dive
- *  into the city (2.5-7 s of that film), the main roads drawing in, the routes to Bayanburd roundabout, Sükhbaatar
- *  Square and the Embassy of China (24-37 s, before the closing panel), then the routes draw back along themselves
- *  into the site while the camera settles, in one unbroken shot (21.5-23.4 s; scripts/hero-routes-return.py), and
- *  the map zooms down onto the site (that film's own zoom out from the site, 17.8-24 s, played backwards and eased), and the towers rise
- *  out of its outline back into the opening frame, so the loop has no seam. The moves into the map, across it to the
- *  roads and out of it are Kling clips whose first and last frames are the pieces' own; the zoom onto the site is
- *  the map itself, lined up with the frames either side of it by the roads, and it runs straight into the towers'
- *  move without stopping, so the joins don't show. The whole map stretch (from the climb into it to the towers'
- *  rise) was then sharpened with Magnific's precision video upscale and colour-matched to the rest; the map's lines,
- *  labels and distances keep their shapes. The interior, roof and wide frames were sharpened with Magnific first. The film is a visualisation, and
- *  says so on the page. After that, 15.75 s more: MAGI-2 (Higgsfield) made a drone move from the film's last frame to
- *  its first, rising and drawing back, going slowly round the towers and settling on the opening frame again, so the
- *  film still loops without a seam (scripts/hero-orbit-splice.py; the first 28 s are cut 9's frames at their own
- *  times). The still is the sunset render the film opens on, shown at once in the size the screen
- *  needs; the film starts only once the page has loaded (Motion.tsx). Browsers keep /media for a week
- *  (next.config.ts), so a new cut goes in under a new name, never over the old one. */
+/** The hero: the sunset render of the towers, full screen behind the name, in the size the screen needs. The
+ *  looping hero film that used to play over it was taken off at the owner's request (19 December 2026); its cuts
+ *  stay in public/media/hero-film-*.mp4. */
 const HERO = '/media/hero-sunset';
-const HERO_FILM = '/media/hero-film-12.mp4';
-/** Where the film is over its map, in seconds: from just before the climb into it (7.9 s) to the towers standing
- *  whole again (26.27 s). The name and its lines step aside meanwhile so the map's own labels and routes read, and
- *  come back as the towers rise (Motion.tsx). The portrait cut has the same timing. A new cut needs these again. */
-const HERO_FILM_MAP = '7.4 26.27';
-/** The film fills the screen (object-fit: cover), so a phone held upright only ever shows the middle of each
- *  frame. Such screens get that middle as its own file, 720 x 1080 cut from the centre at full height: as sharp,
- *  at about a third of the pixels; over the map's routes it pans from the roundabout's label to the square's and the embassy's, which sit
- *  further apart than that cut is wide. Motion.tsx loads it again if the phone is turned. */
-const PORTRAIT = '(max-aspect-ratio: 2/3)';
-/** The introduction film (98 s, English, with sound), opened on its own from the hero's lower right (FilmDialog.tsx).
- *  Re-encoded for the web from the 117 MB master (x264 crf 23, at most 4.5 Mb/s, AAC 128 kb/s): 35 MB. */
-const INTRO_FILM = '/media/sebotse-intro-en.mp4';
-const portraitCut = (src: string) => src.replace(/\.mp4$/, '-portrait.mp4');
 /** The window views' band in "Step inside": the drone's photograph out of the top floor's north-east apartment
  *  (B1606) and the image model's three other seasons of it (public/views/window/NE/floor-16), crossfading. */
 const BAND_SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
@@ -81,15 +49,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <main className="home">
       <section className="story">
-        {/* the hero: a 44-second film of the complex and its place in the city (page top), playing in a loop behind the
-            name. The still shows at once; Motion.tsx starts the film once the page has loaded, and not at all for
-            reduced motion or on a slow or data-saving connection. The button pauses it (a loop over 5 s must
-            have one). */}
+        {/* the hero: the sunset render of the complex behind the name (page top) */}
         <div className="story-stage">
-          <video className="story-film" muted loop playsInline preload="none" aria-hidden="true" data-map={HERO_FILM_MAP}>
-            <source media={PORTRAIT} src={portraitCut(HERO_FILM)} type="video/mp4" />
-            <source src={HERO_FILM} type="video/mp4" />
-          </video>
           <picture>
             <source type="image/avif" srcSet={`${HERO}-1200.avif 1200w, ${HERO}-2400.avif 2400w`} sizes="100vw" />
             <img
@@ -124,13 +85,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </a>
         </div>
 
-        {/* lower right: the introduction film, opened on its own, then the hero film's note and pause button */}
+        {/* lower right: the note that the picture is a visualisation */}
         <div className="story-controls">
-          <FilmDialog src={INTRO_FILM} poster={INTRO_FILM.replace(/\.mp4$/, '.jpg')} watch={t.hero.watch} close={t.hero.close} />
           <span>{t.hero.visual}</span>
-          <button type="button" className="story-toggle" data-pause={t.hero.pause} data-play={t.hero.play} aria-label={t.hero.pause} hidden>
-            <span aria-hidden="true" />
-          </button>
         </div>
       </section>
 

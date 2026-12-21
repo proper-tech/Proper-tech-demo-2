@@ -54,8 +54,8 @@ writing Next.js code; APIs have moved since older versions (params are Promises,
 ## Decisions to keep
 
 - The home page scrolls freely. Section-by-section paging and CSS scroll snapping were tried and removed
-  at the owner's request; don't bring them back. The hero is one screen with a looping film behind the name
-  (2026-11-29); the scroll-driven flight and its four chapters were removed on request.
+  at the owner's request; don't bring them back. The hero is one screen with the sunset render behind
+  the name; its looping film was taken off on request (2026-12-19), as was the scroll-driven flight before it.
 - Every plan A-F has a rendered 360° tour and a photographic copy of it; the apartment page's tour is always
   the photographic one (`public/tour-hd/`).
 - The share card draws only numbers and Latin letters (the bundled font has no Cyrillic or Chinese);
